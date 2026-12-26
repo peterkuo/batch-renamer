@@ -79,3 +79,11 @@ node tools/preview.mjs
 - `Beta` 期間核心工作區文案提供 `en` / `zh-TW`（其餘 16 語系先回退 `en`）；轉正前補齊 18 語並執行 5 角色黑盒假人驗貨（Persona QA）。
 - 拖放資料夾在標準瀏覽器為唯讀預覽，僅桌機 Chromium 透過「選取資料夾」且支援 `FileSystemFileHandle.move()` 時啟用原地改名。
 - 下一步：由「GH 發布員」接手建倉、推送、啟用 Pages 與收錄 `webApps`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T15:13:59.579Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/batch-renamer（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/batch-renamer/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs batch-renamer --sync --queue` 投遞至 `webApps` 待合批收錄。
