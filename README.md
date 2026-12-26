@@ -1,42 +1,48 @@
-# batch-renamer
+# Batch Renamer
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+A calm, 100% local batch file renaming workbench for desktops, tablets, and phones. Drag a folder, add files, or paste a filename list, chain renaming rules, preview before-and-after diffs with automatic collision and illegal-character blocking, and export safe `.ps1`, `.bat`, or `.sh` rename and undo scripts — zero uploads, offline ready.
+
+## Features
+
+- **Building-block rule chain**: Find & Replace (literal or regex, case sensitivity, replace all, stem/full/ext scope), Prefix & Suffix, Zero-padded Numbering, Date Prefix/Suffix (file modified date or today), and Case & Cleanup (`trim-spaces`, `lower`, `upper`, `Title Case`, `kebab-case`, `snake_case`, `camelCase`, extension case).
+- **Live diff preview & safety blocking**: Highlights only the changed substring (`tabular-nums` counters), detects case-insensitive duplicate collisions (including collisions with unchanged files in the same directory), catches OS-illegal characters, trailing dots/spaces, Windows reserved names (`CON`, `NUL`, `COM1`, etc.), and invalid regular expressions — blocking rename until resolved.
+- **Two-phase safe swap**: Cyclic renames (`a → b`, `b → a`) and case-only changes (`Photo.JPG → photo.jpg`) automatically use a temporary intermediate name so files never overwrite each other.
+- **Works in every browser**: Download ready-to-run **PowerShell (`.ps1`, UTF-8 BOM + `-LiteralPath`)**, **Windows Batch (`.bat`, UTF-8 `chcp 65001`)**, or **POSIX Shell (`.sh`)** rename and matching **undo** scripts.
+- **Optional in-place folder rename**: On Chromium desktop browsers supporting the File System Access API (`showDirectoryPicker` + atomic `move()`), pick a folder to rename directly after automatically downloading an undo script, with one-click rollback.
+- **100% local & private**: Filenames and folder contents never leave your browser and are never saved to `localStorage`. Only non-private preferences (language, script format, rule settings, OS check mode) persist locally.
 
 ## Page views
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/batch-renamer/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/batch-renamer/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, filenames, user input, and actions. Local previews, offline launches, and downloaded files skip counting.
 
 ## Updates and offline use
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have files loaded, finish or clear them before reloading. Both modes can use their last complete copy offline.
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+With the page focused, use `Ctrl+S`, `⌘S`, or **? → Download offline HTML** to save a standalone single-file copy that never auto-updates.
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+For iPhone and iPad, use Safari’s Share menu → Add to Home Screen. For Android phones and tablets, open Chrome’s menu → Install or Add to Home screen.
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
+## Languages
 
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
+Automatic uses the browser’s primary language or English if unsupported. **Beta (`v001 · Beta`)** provides complete English (`en`) and Traditional Chinese (`zh-TW`) workspace interfaces with safe fallback to English, while shared chrome, help, updates, and install instructions cover all 18 languages.
 
 ## Version history
 
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+Open **?** and expand **Version history** while online to open or download earlier releases in isolated storage.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+Use Node.js 22.15+ or 24+ and Git. Run from the project root:
 
 ```sh
+node tools/icons.mjs
 node tools/prepare-preview.mjs
-node --test tools/verify.mjs
+node --test tools/verify.mjs tools/renamer.test.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
+Public directory names are filled for all 18 locales in `tools/directory-names.json`. Before publishing, review `docs/HANDOFF.md` and run `stability-lint.mjs` and `stability-smoke.mjs` from the sibling `webapp-kit`.
 
 ## Author and license
 

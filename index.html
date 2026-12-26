@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="batch-renamer — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Batch Renamer — 100% local batch file renaming workbench with rule chains, live diff preview, collision checks, optional in-place rename, and undo scripts.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="batch-renamer">
-  <meta property="og:description" content="batch-renamer — a simple offline counter for phones, tablets and desktops.">
-  <title>batch-renamer</title>
+  <meta property="og:title" content="Batch Renamer">
+  <meta property="og:description" content="Build rename rules, preview conflicts safely, and export .ps1/.bat/.sh rename and undo scripts — zero uploads, offline ready.">
+  <title>Batch Renamer</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./renamer.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,226 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">batch-renamer</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="title-stack">
+        <strong id="appTitle">Batch Renamer</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <span class="meta-dot" aria-hidden="true">·</span>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="local-pill" id="privacyPill" data-ui="localOnly">Local only</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <nav class="mobile-tabs" aria-label="Workspace view">
+      <button id="tabPreview" type="button" class="tab-btn active" data-tab="preview">
+        <span data-ui="tabPreview">Preview</span>
+        <span id="tabPreviewCount" class="tab-count" dir="ltr">0</span>
+      </button>
+      <button id="tabRules" type="button" class="tab-btn" data-tab="rules">
+        <span data-ui="tabRules">Rules</span>
+        <span id="tabRulesCount" class="tab-count" dir="ltr">1</span>
+      </button>
+      <button id="tabInput" type="button" class="tab-btn" data-tab="input">
+        <span data-ui="tabInput">Files</span>
+      </button>
+    </nav>
+
+    <div class="workbench" data-mobile-view="preview">
+      <!-- Left pane: Rule chain builder -->
+      <section class="panel rules-panel" aria-labelledby="rulesHeading">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h1 id="rulesHeading" data-ui="rulesTitle">Rules</h1>
+            <span id="ruleCount" class="count-badge" dir="ltr">1</span>
+          </div>
+          <button id="resetRules" type="button" class="btn-ghost btn-sm" data-ui="resetRules">Reset</button>
+        </div>
+
+        <p class="panel-note" data-ui="rulesHint">Applied top to bottom. Only non-private rules are saved locally.</p>
+
+        <div id="rulesList" class="rules-list" aria-live="polite"></div>
+
+        <div class="add-rule-bar">
+          <span class="add-label" data-ui="addRule">Add rule</span>
+          <div class="chip-grid">
+            <button id="addReplace" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h11m-3-3 3 3-3 3M17 13H6m3-3-3 3 3 3"/></svg>
+              <span data-ui="ruleReplace">Replace</span>
+            </button>
+            <button id="addAffix" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5v10M16 5v10M7.5 10h5"/></svg>
+              <span data-ui="ruleAffix">Prefix / Suffix</span>
+            </button>
+            <button id="addSequence" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h2v8M4 14h4M11 7h5M11 10h5M11 13h5"/></svg>
+              <span data-ui="ruleSequence">Numbering</span>
+            </button>
+            <button id="addDate" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>
+              <span data-ui="ruleDate">Date</span>
+            </button>
+            <button id="addCase" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 14 7 6l3.5 8M4.8 11.5h4.4M12.5 14v-3.5a2 2 0 1 1 4 0V14M12.5 12h4"/></svg>
+              <span data-ui="ruleCase">Case &amp; Clean</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right pane: Input, Live Preview & Actions -->
+      <section class="panel preview-panel" aria-labelledby="previewHeading">
+        <div class="source-area" id="sourceArea">
+          <div id="dropzone" class="dropzone">
+            <div class="drop-lead">
+              <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 10v6m-2.5-2.5L12 11l2.5 2.5"/></svg>
+              <div>
+                <div class="drop-title" data-ui="dropTitle">Drop a folder or files here</div>
+                <div class="drop-sub" data-ui="dropSub">Zero uploads. Names stay strictly inside your browser.</div>
+              </div>
+            </div>
+            <div class="source-buttons">
+              <button id="pickFolder" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6a1.5 1.5 0 0 1 1.5-1.5h3.5l1.5 1.5H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V6Z"/></svg>
+                <span data-ui="pickFolder">Pick folder</span>
+              </button>
+              <button id="pickFiles" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z"/><path d="M11 2.5v4h4"/></svg>
+                <span data-ui="pickFiles">Add files</span>
+              </button>
+              <input id="fileInput" type="file" multiple hidden>
+              <button id="openPaste" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5h6v2H7z"/><path d="M6 4.5H5a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 5 17.5h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 15 4.5h-1"/><path d="M6.5 10h7M6.5 13h5"/></svg>
+                <span data-ui="pasteList">Paste list</span>
+              </button>
+              <button id="loadSample" type="button" class="btn-ghost" data-ui="loadSample">Try example</button>
+              <button id="clearFiles" type="button" class="btn-ghost btn-danger-text" data-ui="clearFiles">Clear</button>
+            </div>
+          </div>
+
+          <div class="source-options">
+            <label class="inline-check">
+              <input id="includeSubfolders" type="checkbox">
+              <span data-ui="includeSubfolders">Include subfolders</span>
+            </label>
+            <label class="inline-select">
+              <span data-ui="sortLabel">Sort</span>
+              <select id="sortMode">
+                <option value="original" data-ui="sortOriginal">Original order</option>
+                <option value="name-asc" data-ui="sortNameAsc">Name A → Z</option>
+                <option value="name-desc" data-ui="sortNameDesc">Name Z → A</option>
+                <option value="mtime-asc" data-ui="sortMtimeAsc">Date oldest first</option>
+                <option value="mtime-desc" data-ui="sortMtimeDesc">Date newest first</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span data-ui="osLabel">Rules</span>
+              <select id="osMode">
+                <option value="universal" data-ui="osUniversal">Cross-OS safe</option>
+                <option value="posix" data-ui="osPosix">POSIX only</option>
+              </select>
+            </label>
+            <span id="sourceBadge" class="source-badge" hidden></span>
+          </div>
+        </div>
+
+        <div class="preview-header">
+          <div class="panel-title">
+            <h2 id="previewHeading" data-ui="previewTitle">Preview</h2>
+            <div class="stats-row" aria-live="polite">
+              <span class="stat-item"><b id="statTotal" dir="ltr">0</b> <span data-ui="statTotal">total</span></span>
+              <span class="stat-item stat-changed"><b id="statChanged" dir="ltr">0</b> <span data-ui="statChanged">changed</span></span>
+              <span class="stat-item stat-bad" id="statConflictWrap" hidden><b id="statConflicts" dir="ltr">0</b> <span data-ui="statConflicts">conflicts</span></span>
+              <span class="stat-item stat-bad" id="statInvalidWrap" hidden><b id="statInvalid" dir="ltr">0</b> <span data-ui="statInvalid">invalid</span></span>
+            </div>
+          </div>
+          <label class="inline-check">
+            <input id="onlyChanged" type="checkbox">
+            <span data-ui="onlyChanged">Changed only</span>
+          </label>
+        </div>
+
+        <div id="blockingBanner" class="blocking-banner" role="alert" hidden></div>
+
+        <div id="previewWrap" class="preview-wrap">
+          <div id="emptyState" class="empty-state">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="11" height="4" rx="1.5"/><rect x="4" y="22" width="15" height="4" rx="1.5"/><path d="M5 16h19m-4-4 5 4-5 4"/></svg>
+            <p data-ui="emptyHint">Drop a folder, add files, or paste a list to see live before-and-after previews.</p>
+            <button id="emptySample" type="button" class="btn-secondary" data-ui="loadSampleFull">Load 6 example files</button>
+          </div>
+
+          <table id="previewTable" class="preview-table" hidden>
+            <thead>
+              <tr>
+                <th class="col-idx" dir="ltr">#</th>
+                <th class="col-old" data-ui="colOriginal">Original</th>
+                <th class="col-arrow" aria-hidden="true">→</th>
+                <th class="col-new" data-ui="colNew">New</th>
+                <th class="col-status" data-ui="colStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+
+          <div id="moreRowsBar" class="more-rows-bar" hidden>
+            <span id="moreRowsNote"></span>
+            <button id="showAllRows" type="button" class="btn-secondary btn-sm" data-ui="showAll">Show all</button>
+          </div>
+        </div>
+
+        <div class="action-bar" id="actionBar">
+          <div class="action-group">
+            <select id="scriptFormat" aria-label="Script format" dir="ltr">
+              <option value="ps1">PowerShell (.ps1)</option>
+              <option value="bat">Windows Batch (.bat)</option>
+              <option value="sh">Shell (.sh)</option>
+            </select>
+            <button id="downloadRename" type="button" class="btn-primary" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9.5m-3.5-3L10 13l3.5-3.5M4 15.5h12"/></svg>
+              <span data-ui="downloadRename">Rename script</span>
+            </button>
+            <button id="downloadUndo" type="button" class="btn-secondary" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 7H3.5V4M4 7a6.5 6.5 0 1 1-.5 5"/></svg>
+              <span data-ui="downloadUndo">Undo script</span>
+            </button>
+            <button id="copyNewNames" type="button" class="btn-ghost" disabled data-ui="copyNames">Copy names</button>
+          </div>
+          <div class="action-group">
+            <button id="undoLast" type="button" class="btn-secondary" hidden data-ui="undoLast">Undo last rename</button>
+            <button id="applyInPlace" type="button" class="btn-accent-outline" hidden disabled data-ui="applyInPlace">Rename in folder</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <!-- First dialog MUST be Help so site.js and verify.mjs target it directly. -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <!-- R053: Pure personal local utility keeps Share inside Help top section -->
+    <div class="help-share-row">
+      <button id="shareApp" type="button" class="btn-secondary share-btn">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5m-3 3 3-3 3 3M4 11.5v3.5A1.5 1.5 0 0 0 5.5 16.5h9a1.5 1.5 0 0 0 1.5-1.5v-3.5"/></svg>
+        <span data-ui="shareApp">Share this tool</span>
+      </button>
+      <p class="help-privacy" data-ui="privacyNote">100% local. File names and folders are never uploaded, saved to storage, or included in statistics or share links.</p>
+    </div>
+
+    <div class="help-howto">
+      <h3 data-ui="howToTitle">How it works</h3>
+      <p data-ui="howToBody">Add files by dragging a folder, picking files, or pasting a list. Chain rules on the left; collisions and invalid OS characters block renaming until fixed. Download a script (.ps1, .bat, or .sh) and place it inside the target folder to run safely, plus an undo script to revert. In Chrome or Edge on desktop, you can also pick a folder and rename in place with automatic two-phase swap safety and an undo script.</p>
+      <p class="help-shortcut" data-ui="scriptTip">Tip: Cyclic renames (e.g. a→b, b→a) and case-only changes automatically use a safe two-phase temporary rename.</p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -67,11 +270,42 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=batch-renamer&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=batch-renamer&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
+
+  <dialog id="pasteDialog" aria-labelledby="pasteTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="pasteTitle" data-ui="pasteTitle">Paste filenames</h2>
+      <button id="pasteClose" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-desc" data-ui="pasteDesc">One filename per line. Subdirectory paths like sub/photo.jpg are supported.</p>
+    <textarea id="pasteArea" rows="10" dir="ltr" spellcheck="false" placeholder="IMG_0001.JPG&#10;IMG_0002.JPG&#10;trip photo (final).png"></textarea>
+    <label class="inline-check paste-append">
+      <input id="pasteAppend" type="checkbox">
+      <span data-ui="pasteAppend">Append to current list</span>
+    </label>
+    <div class="dialog-actions">
+      <form method="dialog"><button id="pasteCancel" class="btn-secondary" data-ui="cancel">Cancel</button></form>
+      <button id="pasteApply" type="button" class="btn-primary" data-ui="loadList">Load list</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-ui="confirmTitle">Rename files in folder?</h2>
+      <button id="confirmClose" aria-label="Close">×</button>
+    </form>
+    <p id="confirmSummary" class="dialog-desc"></p>
+    <p class="dialog-safe" data-ui="confirmSafe">An undo script will also be downloaded automatically before renaming begins.</p>
+    <div class="dialog-actions">
+      <form method="dialog"><button id="confirmCancel" class="btn-secondary" data-ui="cancel">Cancel</button></form>
+      <button id="confirmProceed" type="button" class="btn-primary" data-ui="confirmGo">Download undo &amp; rename</button>
+    </div>
+  </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
 </html>

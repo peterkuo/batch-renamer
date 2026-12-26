@@ -1,6 +1,6 @@
 {
-  "name": "batch-renamer",
-  "short_name": "batch-renamer",
+  "name": "Batch Renamer",
+  "short_name": "Batch Renamer",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

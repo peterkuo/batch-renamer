@@ -1,41 +1,81 @@
-# batch-renamer 接手紀錄
+# batch-renamer 專案交接
 
-## 施工前查核與適用條件
+## 目前狀態
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **版本**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta · by TaiOne`）。
+- **交付進度**：**已完成本機交付與驗收，待 GH 發布員統一建倉發布**。
+- **嚴守 GH 單線解耦**：本對話未執行 `gh repo create`、`git push`、Pages 啟用或 `publish-app.mjs --publish`。待常駐窗口「**GH 發布員**」單線排隊接手建倉、推送 `main`、啟用 GitHub Pages、線上驗收並投遞 `directory-queue`。
 
-## 預覽編號
+## 目標與使用情境
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- 獨立純靜態 Web App「批次改檔名助手（Batch Renamer）」，屬通用型工具（無硬地區限定，不設 `data-region`）。
+- 支援桌機／平板／手機免安裝批次改檔名：拖放資料夾或檔案、標準選檔、貼上清單、6 筆一鍵範例、積木式規則鏈（尋找取代含正規表達式、前後綴、流水號補零、日期前後綴、大小寫與空白整理）、即時「原檔名 → 新檔名」差異對照表、紅燈阻擋重名衝突與非法字元。
+- 所有瀏覽器皆可下載 `.ps1`（UTF-8 BOM + `-LiteralPath`）、`.bat`（`chcp 65001`）與 `.sh` 改名及一鍵還原腳本；桌機 Chromium 支援 File System Access API 選取資料夾安全原地改名（先自動下載還原腳本，採兩階段暫存名稱安全交換）。
 
-## 歷史版本
+## 使用者已確認的偏好、專案例外及原因
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 使用者全權授權自主完成 `v001 · Beta` MVP 本機交付、乾淨 `git commit`、登記 Local 清單並釋鎖；嚴禁個別卡 GH 冷卻。
+- **美學品味（`TASTE.md`）**：暖米白與深森林灰綠實體工具風、零 emoji 主按鈕、統一線條感 SVG、等寬數字防抖動、桌機雙欄／手機 3 分頁（預覽／規則／檔案）、≥ 44px 觸控熱區。
+- **R053 分享二分與許願箱**：純個人本機工具，分享鍵收進「？」說明頁頂端；「？」底部保留低調意見連結 `https://peterkuo.github.io/webApps/feedback/?app=batch-renamer&v=v001&lang=...`（`offline.html` 保留並列入 `verify.mjs` 白名單）。
+- **Beta 語系**：外框、說明、安裝、更新、授權與許願箱維持全 18 語；核心工作區文案先完整提供 `en` 與 `zh-TW`（其餘語系安全回退 `en`）。`tools/directory-names.json` 已填齊全部 18 語簡短在地名稱。
+- **隱私底線**：`localStorage` 僅保存非私密偏好（語系、腳本格式、規則鏈、檢查模式），絕不寫入檔名清單。
 
-## 正式站瀏覽統計
+## 檔案分工、資料保存、版本與快取機制
 
-- 使用 taione 的 GoatCounter，限定正式站 /batch-renamer/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- `renamer.js`：零依賴純 JS 規則引擎、差異分段、跨系統合法性驗證、兩階段安全交換規劃器與 `.ps1`/`.bat`/`.sh` 正向／還原腳本產生器（瀏覽器與 Node 單元測試共用）。
+- `app.js`：UI 控制器、拖放／選檔／資料夾句柄／貼上清單、動態渲染規則鏈、即時預覽（上限 300 列平滑顯示並提供「顯示全部」，全部項目皆驗證與輸出）、Script 下載與原地改名／一鍵還原。
+- `index.html`、`style.css`：語意化版面、3 個 `<dialog>`（`#helpDialog` 排第一以相容 `site.js`）、`#toast`（`popover="manual"`）、頂端安全區留白（`--top-gap`）。
+- `locales.js`：模板 18 語共用字串。
+- `sw.js`：預快取清單已納入 `./renamer.js`，維持瀏覽器自動查版與安裝版手動更新快取隔離。
+- `tools/icons.mjs`：自製極簡雙檔條＋箭頭 PNG 圖示（180／192／512）。
+- `tools/renamer.test.mjs`、`tools/verify.mjs`：引擎單元測試與範本／規範驗證。
+- `offline.html`：由 `tools/prepare-preview.mjs` 建置，含內嵌 CSS/JS、完整 MIT 授權與許願箱連結，零外部 CDN／統計。
 
-## 共用測試清單
+## 單檔離線版產生與驗收、授權和素材來源
 
-依 webapp-kit 的 publishing.md 把 batch-renamer 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+- 單檔由 `node tools/prepare-preview.mjs` 產生，所有程式碼與圖示均為原創自製（詳見 `docs/RIGHTS.md`），MIT License 署名 TaiOne。
+- `history/index.json` 為首版空清單 `[]`，`tools/blocked-versions.json` 為 `[]`。
 
-## GitHub 公開目錄與頂端驗收
+## 本次更新的通用偏好與範本同步狀態
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
+- 2026-12-26 開工唯讀檢視 `../webApp/AGENTS.md`、`../webapp-kit/AGENTS.md`、`../webapp-kit/publishing.md`、`../webapp-kit/docs/TASTE.md`。
+- 以 `webapp-kit/tools/new.mjs batch-renamer` 建立專案並保留 `.webapp-kit` 基準與 `docs/WEBAPP-RULES.md` 快照。
 
-## 專案狀態
+## 共用測試清單與公開目錄登記
 
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
+- `tools/directory-names.json`：已填齊 18 語系簡短在地名稱並通過 `validateDirectoryNames`。
+- Local 清單：於交付末尾執行 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add batch-renamer` 登記。
+- GitHub 公開 `webApps` 目錄：待 GH 發布員統一建倉部署並投遞 `directory-queue`（建議標記 `Beta`，無 `data-region`）。
 
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
+## GitHub 發布目標規格（待 GH 發布員接手）
 
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 預期儲存庫：`peterkuo/batch-renamer`（Public）
+- 分支與 Pages 來源：`main` 根目錄
+- 預期正式網址：`https://peterkuo.github.io/batch-renamer/`
+- GoatCounter 固定路徑：`/batch-renamer/`（`t=batch-renamer`，已寫入 `site.js` 與測試）
+- 建議英文 About：`100% local batch file renamer with rule chains, live diff preview, collision blocking, and safe .ps1/.bat/.sh + undo scripts.`
+
+## 本機預覽、測試與建置指令
+
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs tools/renamer.test.mjs
+node tools/preview.mjs
+```
+
+## 已測項目與結果、實機待測項目
+
+- **自動化驗收**（2026-12-26 實跑全過）：
+  - `node tools/prepare-preview.mjs`：PASS（`v001`、`offline.html` 同步）
+  - `node --test tools/verify.mjs tools/renamer.test.mjs`：PASS（29/29 通過、0 skipped，含 18 語目錄名稱驗證、引擎 5 類積木規則／衝突／合法性／兩階段交換／三種腳本跳脫與還原往返測試）
+  - `webapp-kit/tools/stability-lint.mjs batch-renamer --strict`：PASS（0 error(s), 0 warn(s)）
+  - `webapp-kit/tools/stability-smoke.mjs batch-renamer --wait 300`（經 concurrency-gate）：PASS（5/5 關）
+  - 自訂無頭瀏覽器互動驗收（經 concurrency-gate，已清理暫存）：PASS（桌面 `1280×800` 32 項控件 Hit-Test 無遮擋、6 筆範例載入與 `localStorage` 零檔名留存、正規表達式重名衝突紅燈阻擋、貼上清單 `CON.txt` 阻擋、R053 分享鍵僅在「？」內與許願箱連結參數正確、`zh-TW`／`de`／`ar` RTL 零溢位、手機 `390×844` 三分頁零溢位且全可見按鈕 ≥ 44px、`file://` 單檔 `offline.html` 完整互動 0 錯誤）
+- **實機待測**：iOS Safari 主畫面安裝與頂端安全區、Android Chrome 選檔與下載腳本、桌機 Chrome/Edge File System Access API 實機原地改名與 `.ps1`/`.bat`/`.sh` 腳本實際執行。
+
+## 已知限制與下一步
+
+- `Beta` 期間核心工作區文案提供 `en` / `zh-TW`（其餘 16 語系先回退 `en`）；轉正前補齊 18 語並執行 5 角色黑盒假人驗貨（Persona QA）。
+- 拖放資料夾在標準瀏覽器為唯讀預覽，僅桌機 Chromium 透過「選取資料夾」且支援 `FileSystemFileHandle.move()` 時啟用原地改名。
+- 下一步：由「GH 發布員」接手建倉、推送、啟用 Pages 與收錄 `webApps`。

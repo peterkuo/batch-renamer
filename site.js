@@ -1,8 +1,10 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Preserve any loaded file list or active rename operation before reloading.
 function canApplyUpdate() {
-  return count === 0;
+  const hasItems = typeof items !== 'undefined' && Array.isArray(items) && items.length > 0;
+  const isBusy = typeof busy !== 'undefined' && Boolean(busy);
+  return !hasItems && !isBusy;
 }
 
 const installedMode = navigator.standalone === true ||

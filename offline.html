@@ -5,103 +5,1161 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="batch-renamer — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Batch Renamer — 100% local batch file renaming workbench with rule chains, live diff preview, collision checks, optional in-place rename, and undo scripts.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="batch-renamer">
-  <meta property="og:description" content="batch-renamer — a simple offline counter for phones, tablets and desktops.">
-  <title>batch-renamer</title>
+  <meta property="og:title" content="Batch Renamer">
+  <meta property="og:description" content="Build rename rules, preview conflicts safely, and export .ps1/.bat/.sh rename and undo scripts — zero uploads, offline ready.">
+  <title>Batch Renamer</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #f0eee6;
+  --ink: #232d27;
+  --muted: #5d6660;
+  --accent: #2f5444;
+  --accent-hover: #254336;
+  --accent-soft: #e6efe9;
+  --line: #dddbd0;
+  --line-strong: #c8c6b9;
+  --danger: #a82c2c;
+  --danger-bg: #fbeeee;
+  --danger-line: #e7baba;
+  --warn: #8c5a08;
+  --warn-bg: #fdf5e4;
+  --del-bg: #f6e4e1;
+  --ins-bg: #dfece3;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --tap-min: 44px;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
 /* Keep the backdrop full-bleed and the header below the upper blur. */
 :root { --top-gap: 40px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
 }
 @media (max-height: 500px) {
   :root { --top-gap: 28px }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  width: min(100%, 82rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.title-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.title-stack strong {
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.meta-line small { font-size: inherit }
+.byline { font-weight: 500 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.local-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .local-pill { display: none }
+}
+
+/* Controls */
+button, select, input[type="text"], input[type="number"], textarea {
+  font: inherit;
+  color: inherit;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+button svg, .chip-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+button:hover:not(:disabled), select:hover:not(:disabled) {
+  background: var(--line);
+}
+button:active:not(:disabled) { filter: brightness(0.92) }
+button:disabled { opacity: 0.45; cursor: not-allowed }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px }
+
+#language {
+  min-width: max(6.8rem, 108px);
+  max-width: 9.5rem;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 0.88rem;
+  padding-inline: 8px 6px;
+}
+#help {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 700;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fffef9;
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover) }
+
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  font-weight: 500;
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-alt) }
+
+.btn-accent-outline {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b7cfc1;
+  font-weight: 600;
+}
+.btn-accent-outline:hover:not(:disabled) { background: #d8e7dd }
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+.btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--ink) }
+.btn-danger-text { color: var(--danger) }
+.btn-danger-text:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger) }
+.btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.84rem }
+@media (max-width: 899px) {
+  .btn-sm { min-height: 44px; padding: 8px 12px }
+}
+
+/* Mobile tabs */
+.mobile-tabs {
+  display: none;
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.tab-btn {
+  flex: 1 1 0;
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 8px;
+}
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #0001;
+}
+.tab-count {
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--line);
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.tab-btn.active .tab-count {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Workbench Grid */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.panel-title h1, .panel-title h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.count-badge {
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-alt);
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.panel-note {
+  margin: -4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Rule Chain Cards */
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rule-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.rule-card.disabled { opacity: 0.58 }
+.rule-card.has-error { border-color: var(--danger); background: var(--danger-bg) }
+
+.rule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rule-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 36px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  min-width: 0;
+}
+.rule-toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer }
+.rule-index {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.rule-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.icon-btn:hover:not(:disabled) { background: var(--line); color: var(--ink) }
+.icon-btn.del:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger) }
+@media (max-width: 899px) {
+  .icon-btn { min-width: 44px; min-height: 44px }
+  .rule-toggle { min-height: 44px }
+}
+
+.rule-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+.rule-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.rule-row.triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.field > span {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.field input[type="text"],
+.field input[type="number"],
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+.field input.mono { font-family: var(--mono); font-size: 0.84rem }
+@media (max-width: 899px) {
+  .field input[type="text"], .field input[type="number"], .field select { min-height: 44px }
+}
+
+.rule-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.flag-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 30px;
+}
+.flag-check input { width: 16px; height: 16px; accent-color: var(--accent) }
+@media (max-width: 899px) {
+  .flag-check { min-height: 40px }
+}
+.rule-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Add rule bar */
+.add-rule-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.add-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-btn {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink);
+  border-radius: 999px;
+}
+.chip-btn:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+@media (max-width: 899px) {
+  .chip-btn { min-height: 44px; padding: 8px 12px }
+}
+
+/* Dropzone & Source Options */
+.source-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dropzone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dropzone.drag-over {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+.drop-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.drop-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.drop-title { font-weight: 600; font-size: 0.94rem }
+.drop-sub { font-size: 0.8rem; color: var(--muted) }
+
+.source-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.source-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.84rem;
+}
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--ink);
+  min-height: 36px;
+  font-size: 0.84rem;
+}
+.inline-check input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer }
+.inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.inline-select select {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+}
+@media (max-width: 899px) {
+  .inline-check, .inline-select select { min-height: 44px }
+}
+.source-badge {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
+.source-badge.readonly {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+/* Preview header & stats */
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stat-item b { color: var(--ink); font-weight: 700 }
+.stat-changed b { color: var(--accent) }
+.stat-bad {
+  color: var(--danger);
+  background: var(--danger-bg);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.stat-bad b { color: var(--danger) }
+
+.blocking-banner {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Preview Table */
+.preview-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-x: auto;
+  min-height: 220px;
+  max-height: 58vh;
+  overflow-y: auto;
+}
+.empty-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state svg {
+  width: 36px;
+  height: 36px;
+  fill: var(--line-strong);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.empty-state p { margin: 0; max-width: 28rem; font-size: 0.9rem }
+
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.preview-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: start;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+.preview-table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.preview-table tbody tr:last-child td { border-bottom: 0 }
+.preview-table tbody tr.is-unchanged td.col-new { color: var(--muted) }
+.preview-table tbody tr.is-changed { background: #f8fbf9 }
+.preview-table tbody tr.is-error { background: var(--danger-bg) }
+
+.col-idx {
+  width: 3rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.col-arrow {
+  width: 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  padding-inline: 2px;
+}
+.col-old, .col-new {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.col-status { width: 1%; white-space: nowrap }
+.file-dir { color: var(--muted); font-size: 0.76rem }
+.diff-del { background: var(--del-bg); color: #7a261f; border-radius: 3px; text-decoration: line-through }
+.diff-ins { background: var(--ins-bg); color: #1f4d35; border-radius: 3px; font-weight: 600 }
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-ok { color: var(--accent); background: var(--accent-soft) }
+.status-same { color: var(--muted); background: var(--surface-alt) }
+.status-err { color: var(--danger); background: #f7dada }
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.more-rows-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.82rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+/* Action Bar */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#scriptFormat {
+  background: var(--bg);
+  border-color: var(--line-strong);
+  font-size: 0.84rem;
+  min-width: 9.2rem;
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1d242059 }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.12rem }
+.dialog-desc { margin: 0 0 10px; font-size: 0.9rem; color: var(--muted) }
+.dialog-safe {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+#pasteArea {
+  width: 100%;
+  min-height: 180px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.paste-append { margin-top: 6px }
+
+.help-share-row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.share-btn { width: 100%; justify-content: center; font-weight: 600 }
+.help-privacy { margin: 0; font-size: 0.82rem; color: var(--muted) }
+.help-howto { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line) }
+.help-howto h3 { margin: 0 0 4px; font-size: 0.96rem }
+.help-howto p { margin: 0 0 6px; font-size: 0.88rem; color: var(--ink) }
+.help-shortcut { font-size: 0.82rem !important; color: var(--muted) !important }
+
+dialog h3 { margin: 14px 0 4px; font-size: 0.95rem }
+dialog p { margin: 4px 0 8px; font-size: 0.9rem }
+#offline {
+  display: flex;
+  margin-top: 1rem;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+#offline small { font-weight: 400; color: var(--muted) }
 #update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted) }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--line); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 0.85rem; font-size: 0.88rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.78rem }
+
+/* Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+
+/* Mobile Single-Column Tabbed Layout */
+@media (max-width: 899px) {
+  .mobile-tabs { display: flex }
+  .workbench { grid-template-columns: 1fr }
+  .workbench[data-mobile-view="preview"] .rules-panel { display: none }
+  .workbench[data-mobile-view="preview"] .source-area { display: none }
+  .workbench[data-mobile-view="rules"] .preview-panel { display: none }
+  .workbench[data-mobile-view="input"] .rules-panel { display: none }
+  .workbench[data-mobile-view="input"] .preview-header,
+  .workbench[data-mobile-view="input"] .blocking-banner,
+  .workbench[data-mobile-view="input"] .preview-wrap,
+  .workbench[data-mobile-view="input"] .action-bar { display: none }
+  .panel { padding: 12px }
+  .preview-wrap { max-height: 52vh }
+  .preview-table thead th.col-arrow,
+  .preview-table tbody td.col-arrow { display: none }
+  .preview-table thead th.col-old,
+  .preview-table tbody td.col-old { display: none }
+  .mobile-old-line {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .action-bar { flex-direction: column; align-items: stretch }
+  .action-group { width: 100% }
+  #scriptFormat { flex: 1 1 100% }
+  #downloadRename, #downloadUndo, #applyInPlace, #undoLast { flex: 1 1 44% }
+}
+@media (min-width: 900px) {
+  .mobile-old-line { display: none }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">batch-renamer</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="title-stack">
+        <strong id="appTitle">Batch Renamer</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <span class="meta-dot" aria-hidden="true">·</span>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="local-pill" id="privacyPill" data-ui="localOnly">Local only</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <nav class="mobile-tabs" aria-label="Workspace view">
+      <button id="tabPreview" type="button" class="tab-btn active" data-tab="preview">
+        <span data-ui="tabPreview">Preview</span>
+        <span id="tabPreviewCount" class="tab-count" dir="ltr">0</span>
+      </button>
+      <button id="tabRules" type="button" class="tab-btn" data-tab="rules">
+        <span data-ui="tabRules">Rules</span>
+        <span id="tabRulesCount" class="tab-count" dir="ltr">1</span>
+      </button>
+      <button id="tabInput" type="button" class="tab-btn" data-tab="input">
+        <span data-ui="tabInput">Files</span>
+      </button>
+    </nav>
+
+    <div class="workbench" data-mobile-view="preview">
+      <!-- Left pane: Rule chain builder -->
+      <section class="panel rules-panel" aria-labelledby="rulesHeading">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h1 id="rulesHeading" data-ui="rulesTitle">Rules</h1>
+            <span id="ruleCount" class="count-badge" dir="ltr">1</span>
+          </div>
+          <button id="resetRules" type="button" class="btn-ghost btn-sm" data-ui="resetRules">Reset</button>
+        </div>
+
+        <p class="panel-note" data-ui="rulesHint">Applied top to bottom. Only non-private rules are saved locally.</p>
+
+        <div id="rulesList" class="rules-list" aria-live="polite"></div>
+
+        <div class="add-rule-bar">
+          <span class="add-label" data-ui="addRule">Add rule</span>
+          <div class="chip-grid">
+            <button id="addReplace" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h11m-3-3 3 3-3 3M17 13H6m3-3-3 3 3 3"/></svg>
+              <span data-ui="ruleReplace">Replace</span>
+            </button>
+            <button id="addAffix" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5v10M16 5v10M7.5 10h5"/></svg>
+              <span data-ui="ruleAffix">Prefix / Suffix</span>
+            </button>
+            <button id="addSequence" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h2v8M4 14h4M11 7h5M11 10h5M11 13h5"/></svg>
+              <span data-ui="ruleSequence">Numbering</span>
+            </button>
+            <button id="addDate" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>
+              <span data-ui="ruleDate">Date</span>
+            </button>
+            <button id="addCase" type="button" class="chip-btn">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 14 7 6l3.5 8M4.8 11.5h4.4M12.5 14v-3.5a2 2 0 1 1 4 0V14M12.5 12h4"/></svg>
+              <span data-ui="ruleCase">Case &amp; Clean</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right pane: Input, Live Preview & Actions -->
+      <section class="panel preview-panel" aria-labelledby="previewHeading">
+        <div class="source-area" id="sourceArea">
+          <div id="dropzone" class="dropzone">
+            <div class="drop-lead">
+              <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 10v6m-2.5-2.5L12 11l2.5 2.5"/></svg>
+              <div>
+                <div class="drop-title" data-ui="dropTitle">Drop a folder or files here</div>
+                <div class="drop-sub" data-ui="dropSub">Zero uploads. Names stay strictly inside your browser.</div>
+              </div>
+            </div>
+            <div class="source-buttons">
+              <button id="pickFolder" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6a1.5 1.5 0 0 1 1.5-1.5h3.5l1.5 1.5H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V6Z"/></svg>
+                <span data-ui="pickFolder">Pick folder</span>
+              </button>
+              <button id="pickFiles" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z"/><path d="M11 2.5v4h4"/></svg>
+                <span data-ui="pickFiles">Add files</span>
+              </button>
+              <input id="fileInput" type="file" multiple hidden>
+              <button id="openPaste" type="button" class="btn-secondary">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5h6v2H7z"/><path d="M6 4.5H5a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 5 17.5h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 15 4.5h-1"/><path d="M6.5 10h7M6.5 13h5"/></svg>
+                <span data-ui="pasteList">Paste list</span>
+              </button>
+              <button id="loadSample" type="button" class="btn-ghost" data-ui="loadSample">Try example</button>
+              <button id="clearFiles" type="button" class="btn-ghost btn-danger-text" data-ui="clearFiles">Clear</button>
+            </div>
+          </div>
+
+          <div class="source-options">
+            <label class="inline-check">
+              <input id="includeSubfolders" type="checkbox">
+              <span data-ui="includeSubfolders">Include subfolders</span>
+            </label>
+            <label class="inline-select">
+              <span data-ui="sortLabel">Sort</span>
+              <select id="sortMode">
+                <option value="original" data-ui="sortOriginal">Original order</option>
+                <option value="name-asc" data-ui="sortNameAsc">Name A → Z</option>
+                <option value="name-desc" data-ui="sortNameDesc">Name Z → A</option>
+                <option value="mtime-asc" data-ui="sortMtimeAsc">Date oldest first</option>
+                <option value="mtime-desc" data-ui="sortMtimeDesc">Date newest first</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span data-ui="osLabel">Rules</span>
+              <select id="osMode">
+                <option value="universal" data-ui="osUniversal">Cross-OS safe</option>
+                <option value="posix" data-ui="osPosix">POSIX only</option>
+              </select>
+            </label>
+            <span id="sourceBadge" class="source-badge" hidden></span>
+          </div>
+        </div>
+
+        <div class="preview-header">
+          <div class="panel-title">
+            <h2 id="previewHeading" data-ui="previewTitle">Preview</h2>
+            <div class="stats-row" aria-live="polite">
+              <span class="stat-item"><b id="statTotal" dir="ltr">0</b> <span data-ui="statTotal">total</span></span>
+              <span class="stat-item stat-changed"><b id="statChanged" dir="ltr">0</b> <span data-ui="statChanged">changed</span></span>
+              <span class="stat-item stat-bad" id="statConflictWrap" hidden><b id="statConflicts" dir="ltr">0</b> <span data-ui="statConflicts">conflicts</span></span>
+              <span class="stat-item stat-bad" id="statInvalidWrap" hidden><b id="statInvalid" dir="ltr">0</b> <span data-ui="statInvalid">invalid</span></span>
+            </div>
+          </div>
+          <label class="inline-check">
+            <input id="onlyChanged" type="checkbox">
+            <span data-ui="onlyChanged">Changed only</span>
+          </label>
+        </div>
+
+        <div id="blockingBanner" class="blocking-banner" role="alert" hidden></div>
+
+        <div id="previewWrap" class="preview-wrap">
+          <div id="emptyState" class="empty-state">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="11" height="4" rx="1.5"/><rect x="4" y="22" width="15" height="4" rx="1.5"/><path d="M5 16h19m-4-4 5 4-5 4"/></svg>
+            <p data-ui="emptyHint">Drop a folder, add files, or paste a list to see live before-and-after previews.</p>
+            <button id="emptySample" type="button" class="btn-secondary" data-ui="loadSampleFull">Load 6 example files</button>
+          </div>
+
+          <table id="previewTable" class="preview-table" hidden>
+            <thead>
+              <tr>
+                <th class="col-idx" dir="ltr">#</th>
+                <th class="col-old" data-ui="colOriginal">Original</th>
+                <th class="col-arrow" aria-hidden="true">→</th>
+                <th class="col-new" data-ui="colNew">New</th>
+                <th class="col-status" data-ui="colStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+
+          <div id="moreRowsBar" class="more-rows-bar" hidden>
+            <span id="moreRowsNote"></span>
+            <button id="showAllRows" type="button" class="btn-secondary btn-sm" data-ui="showAll">Show all</button>
+          </div>
+        </div>
+
+        <div class="action-bar" id="actionBar">
+          <div class="action-group">
+            <select id="scriptFormat" aria-label="Script format" dir="ltr">
+              <option value="ps1">PowerShell (.ps1)</option>
+              <option value="bat">Windows Batch (.bat)</option>
+              <option value="sh">Shell (.sh)</option>
+            </select>
+            <button id="downloadRename" type="button" class="btn-primary" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9.5m-3.5-3L10 13l3.5-3.5M4 15.5h12"/></svg>
+              <span data-ui="downloadRename">Rename script</span>
+            </button>
+            <button id="downloadUndo" type="button" class="btn-secondary" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 7H3.5V4M4 7a6.5 6.5 0 1 1-.5 5"/></svg>
+              <span data-ui="downloadUndo">Undo script</span>
+            </button>
+            <button id="copyNewNames" type="button" class="btn-ghost" disabled data-ui="copyNames">Copy names</button>
+          </div>
+          <div class="action-group">
+            <button id="undoLast" type="button" class="btn-secondary" hidden data-ui="undoLast">Undo last rename</button>
+            <button id="applyInPlace" type="button" class="btn-accent-outline" hidden disabled data-ui="applyInPlace">Rename in folder</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <!-- First dialog MUST be Help so site.js and verify.mjs target it directly. -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <!-- R053: Pure personal local utility keeps Share inside Help top section -->
+    <div class="help-share-row">
+      <button id="shareApp" type="button" class="btn-secondary share-btn">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5m-3 3 3-3 3 3M4 11.5v3.5A1.5 1.5 0 0 0 5.5 16.5h9a1.5 1.5 0 0 0 1.5-1.5v-3.5"/></svg>
+        <span data-ui="shareApp">Share this tool</span>
+      </button>
+      <p class="help-privacy" data-ui="privacyNote">100% local. File names and folders are never uploaded, saved to storage, or included in statistics or share links.</p>
+    </div>
+
+    <div class="help-howto">
+      <h3 data-ui="howToTitle">How it works</h3>
+      <p data-ui="howToBody">Add files by dragging a folder, picking files, or pasting a list. Chain rules on the left; collisions and invalid OS characters block renaming until fixed. Download a script (.ps1, .bat, or .sh) and place it inside the target folder to run safely, plus an undo script to revert. In Chrome or Edge on desktop, you can also pick a folder and rename in place with automatic two-phase swap safety and an undo script.</p>
+      <p class="help-shortcut" data-ui="scriptTip">Tip: Cyclic renames (e.g. a→b, b→a) and case-only changes automatically use a safe two-phase temporary rename.</p>
+    </div>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=batch-renamer&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=batch-renamer&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -126,6 +1184,37 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
+
+  <dialog id="pasteDialog" aria-labelledby="pasteTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="pasteTitle" data-ui="pasteTitle">Paste filenames</h2>
+      <button id="pasteClose" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-desc" data-ui="pasteDesc">One filename per line. Subdirectory paths like sub/photo.jpg are supported.</p>
+    <textarea id="pasteArea" rows="10" dir="ltr" spellcheck="false" placeholder="IMG_0001.JPG&#10;IMG_0002.JPG&#10;trip photo (final).png"></textarea>
+    <label class="inline-check paste-append">
+      <input id="pasteAppend" type="checkbox">
+      <span data-ui="pasteAppend">Append to current list</span>
+    </label>
+    <div class="dialog-actions">
+      <form method="dialog"><button id="pasteCancel" class="btn-secondary" data-ui="cancel">Cancel</button></form>
+      <button id="pasteApply" type="button" class="btn-primary" data-ui="loadList">Load list</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-ui="confirmTitle">Rename files in folder?</h2>
+      <button id="confirmClose" aria-label="Close">×</button>
+    </form>
+    <p id="confirmSummary" class="dialog-desc"></p>
+    <p class="dialog-safe" data-ui="confirmSafe">An undo script will also be downloaded automatically before renaming begins.</p>
+    <div class="dialog-actions">
+      <form method="dialog"><button id="confirmCancel" class="btn-secondary" data-ui="cancel">Cancel</button></form>
+      <button id="confirmProceed" type="button" class="btn-primary" data-ui="confirmGo">Download undo &amp; rename</button>
+    </div>
+  </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
 const RELEASE = 'v001';
@@ -715,13 +1804,912 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Pure, zero-dependency batch filename transformation, validation, and script generation engine.
+// Shared by the browser UI (globalThis.BatchRenamer) and Node unit tests (module.exports).
+(function initBatchRenamer(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.BatchRenamer = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, () => {
+  const RESERVED_WIN = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+  const INVALID_CHARS_WIN = /[<>:"/\\|?*\x00-\x1f]/;
+  const INVALID_CHARS_POSIX = /[/\x00]/;
+  const ALLOWED_TYPES = new Set(['replace', 'affix', 'sequence', 'date', 'case']);
+  const ALLOWED_SCOPES = new Set(['stem', 'full', 'ext']);
+  const ALLOWED_POSITIONS = new Set(['prefix', 'suffix', 'replace']);
+  const ALLOWED_DATE_FORMATS = new Set(['YYYY-MM-DD', 'YYYYMMDD', 'YYYY_MM_DD']);
+  const ALLOWED_DATE_SOURCES = new Set(['today', 'mtime']);
+  const ALLOWED_CASE_MODES = new Set(['keep', 'lower', 'upper', 'title', 'kebab', 'snake', 'camel', 'trim-spaces']);
+  const ALLOWED_EXT_MODES = new Set(['keep', 'lower', 'upper']);
+
+  let seqCounter = 1;
+  function makeRuleId() {
+    return 'r' + (seqCounter++);
+  }
+
+  function createRule(type = 'replace', overrides = {}) {
+    const base = { id: makeRuleId(), type: ALLOWED_TYPES.has(type) ? type : 'replace', enabled: true };
+    if (base.type === 'replace') {
+      return { ...base, find: '', replace: '', regex: false, caseSensitive: false, global: true, scope: 'stem', ...overrides };
+    }
+    if (base.type === 'affix') {
+      return { ...base, prefix: '', suffix: '', scope: 'stem', ...overrides };
+    }
+    if (base.type === 'sequence') {
+      return { ...base, position: 'suffix', start: 1, step: 1, pad: 3, separator: '_', ...overrides };
+    }
+    if (base.type === 'date') {
+      return { ...base, position: 'prefix', source: 'mtime', format: 'YYYY-MM-DD', separator: '_', ...overrides };
+    }
+    return { ...base, mode: 'trim-spaces', extCase: 'lower', scope: 'stem', ...overrides };
+  }
+
+  function sanitizeRules(input) {
+    if (!Array.isArray(input)) return [createRule('replace')];
+    const clean = [];
+    for (const raw of input.slice(0, 40)) {
+      if (!raw || typeof raw !== 'object' || !ALLOWED_TYPES.has(raw.type)) continue;
+      const enabled = raw.enabled !== false;
+      const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+      const int = (v, fallback, min, max) => {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, Math.trunc(n)));
+      };
+      if (raw.type === 'replace') {
+        clean.push(createRule('replace', {
+          enabled,
+          find: str(raw.find, 300),
+          replace: str(raw.replace, 300),
+          regex: Boolean(raw.regex),
+          caseSensitive: Boolean(raw.caseSensitive),
+          global: raw.global !== false,
+          scope: ALLOWED_SCOPES.has(raw.scope) ? raw.scope : 'stem'
+        }));
+      } else if (raw.type === 'affix') {
+        clean.push(createRule('affix', {
+          enabled,
+          prefix: str(raw.prefix, 120),
+          suffix: str(raw.suffix, 120),
+          scope: raw.scope === 'full' ? 'full' : 'stem'
+        }));
+      } else if (raw.type === 'sequence') {
+        clean.push(createRule('sequence', {
+          enabled,
+          position: ALLOWED_POSITIONS.has(raw.position) ? raw.position : 'suffix',
+          start: int(raw.start, 1, 0, 999999),
+          step: int(raw.step, 1, 1, 9999),
+          pad: int(raw.pad, 3, 1, 8),
+          separator: str(raw.separator, 12)
+        }));
+      } else if (raw.type === 'date') {
+        clean.push(createRule('date', {
+          enabled,
+          position: raw.position === 'suffix' ? 'suffix' : 'prefix',
+          source: ALLOWED_DATE_SOURCES.has(raw.source) ? raw.source : 'mtime',
+          format: ALLOWED_DATE_FORMATS.has(raw.format) ? raw.format : 'YYYY-MM-DD',
+          separator: str(raw.separator, 12)
+        }));
+      } else if (raw.type === 'case') {
+        clean.push(createRule('case', {
+          enabled,
+          mode: ALLOWED_CASE_MODES.has(raw.mode) ? raw.mode : 'keep',
+          extCase: ALLOWED_EXT_MODES.has(raw.extCase) ? raw.extCase : 'keep',
+          scope: raw.scope === 'full' ? 'full' : 'stem'
+        }));
+      }
+    }
+    return clean.length ? clean : [createRule('replace')];
+  }
+
+  // Split a relative path into directory (with trailing '/'), stem, and dot-extension.
+  // Keeps leading-dot dotfiles like '.gitignore' as stem with empty extension.
+  function splitPath(input) {
+    const normalized = String(input ?? '').replaceAll('\\', '/');
+    const slash = normalized.lastIndexOf('/');
+    const dir = slash >= 0 ? normalized.slice(0, slash + 1) : '';
+    const base = slash >= 0 ? normalized.slice(slash + 1) : normalized;
+    const dot = base.lastIndexOf('.');
+    if (dot <= 0) return { dir, base, stem: base, ext: '' };
+    return { dir, base, stem: base.slice(0, dot), ext: base.slice(dot) };
+  }
+
+  function formatDate(timestamp, format) {
+    const d = Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp) : new Date();
+    const y = String(d.getFullYear());
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    if (format === 'YYYYMMDD') return y + m + day;
+    if (format === 'YYYY_MM_DD') return y + '_' + m + '_' + day;
+    return y + '-' + m + '-' + day;
+  }
+
+  function toWords(text) {
+    return text
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_\-.]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function transformCase(text, mode) {
+    if (!text || mode === 'keep') return text;
+    if (mode === 'lower') return text.toLowerCase();
+    if (mode === 'upper') return text.toUpperCase();
+    if (mode === 'trim-spaces') return text.replace(/\s+/g, ' ').trim();
+    if (mode === 'title') {
+      return text.replace(/([\p{L}\p{N}]+)/gu, w =>
+        w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      );
+    }
+    if (mode === 'kebab') return toWords(text).map(w => w.toLowerCase()).join('-');
+    if (mode === 'snake') return toWords(text).map(w => w.toLowerCase()).join('_');
+    if (mode === 'camel') {
+      const words = toWords(text);
+      if (!words.length) return '';
+      return words
+        .map((w, i) => i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join('');
+    }
+    return text;
+  }
+
+  function compileReplaceRule(rule) {
+    if (!rule.find) return { regex: null, error: null };
+    if (rule.regex) {
+      try {
+        const flags = (rule.global !== false ? 'g' : '') + (rule.caseSensitive ? '' : 'i');
+        return { regex: new RegExp(rule.find, flags), error: null };
+      } catch (err) {
+        return { regex: null, error: err?.message || 'Invalid regular expression' };
+      }
+    }
+    const escaped = rule.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const flags = (rule.global !== false ? 'g' : '') + (rule.caseSensitive ? '' : 'i');
+    return { regex: new RegExp(escaped, flags), error: null };
+  }
+
+  function applyRuleToName(name, rule, context) {
+    const { stem, ext } = splitPath(name);
+    if (rule.type === 'replace') {
+      if (!context.compiled || !rule.find) return name;
+      if (rule.scope === 'full') return name.replace(context.compiled, rule.replace);
+      if (rule.scope === 'ext') {
+        const rawExt = ext.startsWith('.') ? ext.slice(1) : ext;
+        const nextExt = rawExt.replace(context.compiled, rule.replace);
+        if (!nextExt) return stem;
+        return stem + (nextExt.startsWith('.') ? nextExt : '.' + nextExt);
+      }
+      return stem.replace(context.compiled, rule.replace) + ext;
+    }
+    if (rule.type === 'affix') {
+      if (rule.scope === 'full') return (rule.prefix || '') + name + (rule.suffix || '');
+      return (rule.prefix || '') + stem + (rule.suffix || '') + ext;
+    }
+    if (rule.type === 'sequence') {
+      const num = (Number(rule.start) || 0) + context.index * (Number(rule.step) || 1);
+      const token = String(Math.max(0, Math.trunc(num))).padStart(Math.max(1, Math.min(8, Number(rule.pad) || 1)), '0');
+      const sep = rule.separator ?? '';
+      if (rule.position === 'replace') return token + ext;
+      if (rule.position === 'prefix') return token + (stem ? sep + stem : '') + ext;
+      return (stem ? stem + sep : '') + token + ext;
+    }
+    if (rule.type === 'date') {
+      const ts = rule.source === 'mtime' && Number.isFinite(context.lastModified)
+        ? context.lastModified
+        : context.now;
+      const stamp = formatDate(ts, rule.format);
+      const sep = rule.separator ?? '';
+      if (rule.position === 'suffix') return (stem ? stem + sep : '') + stamp + ext;
+      return stamp + (stem ? sep + stem : '') + ext;
+    }
+    if (rule.type === 'case') {
+      let nextStem = stem;
+      let nextExt = ext;
+      if (rule.scope === 'full') {
+        const transformed = transformCase(name, rule.mode);
+        const parts = splitPath(transformed);
+        nextStem = parts.stem;
+        nextExt = parts.ext;
+      } else {
+        nextStem = transformCase(stem, rule.mode);
+      }
+      if (rule.extCase === 'lower') nextExt = nextExt.toLowerCase();
+      else if (rule.extCase === 'upper') nextExt = nextExt.toUpperCase();
+      return nextStem + nextExt;
+    }
+    return name;
+  }
+
+  // Validate a single resulting filename against Windows + macOS + Linux strict rules.
+  function validateFileName(name, mode = 'universal') {
+    const issues = [];
+    if (!name || !name.trim()) {
+      issues.push('empty');
+      return issues;
+    }
+    if (name === '.' || name === '..') {
+      issues.push('dots');
+      return issues;
+    }
+    if (mode === 'posix') {
+      if (INVALID_CHARS_POSIX.test(name)) issues.push('invalidChar');
+    } else {
+      if (INVALID_CHARS_WIN.test(name)) issues.push('invalidChar');
+      if (/[. ]$/.test(name)) issues.push('trailingChar');
+      const { stem } = splitPath(name);
+      if (RESERVED_WIN.test(stem.trim())) issues.push('reserved');
+    }
+    if (name.length > 255) issues.push('tooLong');
+    return issues;
+  }
+
+  const naturalCollator = typeof Intl !== 'undefined' && Intl.Collator
+    ? new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+    : null;
+
+  function sortItems(items, sortMode) {
+    const list = items.slice();
+    if (sortMode === 'original') return list;
+    if (sortMode === 'name-asc') {
+      return list.sort((a, b) => naturalCollator
+        ? naturalCollator.compare(a.path, b.path)
+        : a.path.localeCompare(b.path));
+    }
+    if (sortMode === 'name-desc') {
+      return list.sort((a, b) => naturalCollator
+        ? naturalCollator.compare(b.path, a.path)
+        : b.path.localeCompare(a.path));
+    }
+    if (sortMode === 'mtime-asc') {
+      return list.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+    }
+    if (sortMode === 'mtime-desc') {
+      return list.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+    }
+    return list;
+  }
+
+  function evaluateBatch(items, rules, options = {}) {
+    const now = Number.isFinite(options.now) ? options.now : Date.now();
+    const osMode = options.osMode === 'posix' ? 'posix' : 'universal';
+    const caseInsensitiveFs = osMode !== 'posix';
+    const ruleErrors = new Map();
+    const compiledRules = (rules || []).map(rule => {
+      if (!rule.enabled) return { rule, compiled: null, skip: true };
+      if (rule.type === 'replace') {
+        const { regex, error } = compileReplaceRule(rule);
+        if (error) ruleErrors.set(rule.id, error);
+        return { rule, compiled: regex, skip: Boolean(error) || !rule.find };
+      }
+      return { rule, compiled: null, skip: false };
+    });
+
+    const rows = items.map((item, index) => {
+      const normalized = String(item.path ?? '').replaceAll('\\', '/');
+      const { dir, base } = splitPath(normalized);
+      let nextBase = base;
+      for (const entry of compiledRules) {
+        if (entry.skip) continue;
+        nextBase = applyRuleToName(nextBase, entry.rule, {
+          index,
+          compiled: entry.compiled,
+          lastModified: item.lastModified,
+          now
+        });
+      }
+      const issues = validateFileName(nextBase, osMode);
+      const nextPath = dir + nextBase;
+      return {
+        id: item.id,
+        dir,
+        oldName: base,
+        newName: nextBase,
+        oldPath: dir + base,
+        newPath: nextPath,
+        changed: nextBase !== base,
+        lastModified: item.lastModified || null,
+        issues,
+        conflict: false,
+        hasHandle: Boolean(item.handle)
+      };
+    });
+
+    // Collision detection across all targets within the same directory.
+    // Default universal mode checks case-insensitively to protect Windows and macOS users.
+    const counts = new Map();
+    const keyOf = p => (caseInsensitiveFs ? p.toLowerCase() : p);
+    for (const r of rows) {
+      if (r.issues.includes('empty')) continue;
+      const key = keyOf(r.newPath);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    for (const r of rows) {
+      if (!r.issues.includes('empty') && counts.get(keyOf(r.newPath)) > 1) {
+        r.conflict = true;
+      }
+    }
+
+    let changedCount = 0;
+    let conflictCount = 0;
+    let invalidCount = 0;
+    for (const r of rows) {
+      if (r.changed) changedCount++;
+      if (r.conflict) conflictCount++;
+      if (r.issues.length) invalidCount++;
+    }
+
+    return {
+      rows,
+      ruleErrors,
+      stats: {
+        total: rows.length,
+        changed: changedCount,
+        unchanged: rows.length - changedCount,
+        conflicts: conflictCount,
+        invalid: invalidCount,
+        ruleErrors: ruleErrors.size,
+        blocked: conflictCount > 0 || invalidCount > 0 || ruleErrors.size > 0
+      }
+    };
+  }
+
+  // Produce a minimal common-prefix/common-suffix diff for crisp inline highlighting.
+  function diffSegments(oldStr, newStr) {
+    if (oldStr === newStr) {
+      return { prefix: oldStr, oldMid: '', newMid: '', suffix: '' };
+    }
+    let start = 0;
+    const minLen = Math.min(oldStr.length, newStr.length);
+    while (start < minLen && oldStr[start] === newStr[start]) start++;
+    let endOld = oldStr.length;
+    let endNew = newStr.length;
+    while (endOld > start && endNew > start && oldStr[endOld - 1] === newStr[endNew - 1]) {
+      endOld--;
+      endNew--;
+    }
+    return {
+      prefix: oldStr.slice(0, start),
+      oldMid: oldStr.slice(start, endOld),
+      newMid: newStr.slice(start, endNew),
+      suffix: oldStr.slice(endOld)
+    };
+  }
+
+  // Build a collision-free two-phase rename plan (handles cyclic swaps & case-only renames).
+  function planSafeRenames(rows, existingPaths = [], options = {}) {
+    const caseInsensitiveFs = options.osMode !== 'posix';
+    const keyOf = p => (caseInsensitiveFs ? p.toLowerCase() : p);
+    const changes = rows
+      .filter(r => r.oldPath !== r.newPath)
+      .map(r => ({
+        dir: r.dir,
+        oldName: r.oldName,
+        newName: r.newName,
+        oldPath: r.oldPath,
+        newPath: r.newPath
+      }));
+
+    if (!changes.length) return { ops: [], twoPhase: false };
+
+    const occupied = new Set(existingPaths.map(keyOf));
+    for (const r of rows) occupied.add(keyOf(r.oldPath));
+    for (const r of rows) occupied.add(keyOf(r.newPath));
+
+    const sourceKeys = new Set(changes.map(c => keyOf(c.oldPath)));
+    const needsTwoPhase = changes.some(c => {
+      const targetKey = keyOf(c.newPath);
+      const isCaseOnly = keyOf(c.oldPath) === targetKey && c.oldPath !== c.newPath;
+      return isCaseOnly || sourceKeys.has(targetKey);
+    });
+
+    if (!needsTwoPhase) {
+      return {
+        twoPhase: false,
+        ops: changes.map(c => ({ ...c, phase: 1 }))
+      };
+    }
+
+    const token = Math.random().toString(36).slice(2, 8);
+    const phase1 = [];
+    const phase2 = [];
+    changes.forEach((c, i) => {
+      let idx = i;
+      let tmpName = '.__brtmp_' + token + '_' + idx + '__';
+      while (occupied.has(keyOf(c.dir + tmpName))) {
+        idx += 1000;
+        tmpName = '.__brtmp_' + token + '_' + idx + '__';
+      }
+      occupied.add(keyOf(c.dir + tmpName));
+      phase1.push({ dir: c.dir, oldName: c.oldName, newName: tmpName, oldPath: c.oldPath, newPath: c.dir + tmpName, phase: 1 });
+      phase2.push({ dir: c.dir, oldName: tmpName, newName: c.newName, oldPath: c.dir + tmpName, newPath: c.newPath, phase: 2 });
+    });
+    return { twoPhase: true, ops: [...phase1, ...phase2] };
+  }
+
+  function invertRows(rows) {
+    return rows
+      .filter(r => r.oldPath !== r.newPath)
+      .map(r => ({
+        dir: r.dir,
+        oldName: r.newName,
+        newName: r.oldName,
+        oldPath: r.newPath,
+        newPath: r.oldPath
+      }));
+  }
+
+  function psQuote(s) {
+    return "'" + String(s).replaceAll("'", "''") + "'";
+  }
+
+  function shQuote(s) {
+    return "'" + String(s).replaceAll("'", "'\\''") + "'";
+  }
+
+  function batEscapePath(s) {
+    return String(s).replaceAll('/', '\\').replaceAll('%', '%%');
+  }
+
+  function generateScript(rows, format = 'ps1', options = {}) {
+    const isUndo = Boolean(options.undo);
+    const osMode = options.osMode || (format === 'sh' ? 'posix' : 'universal');
+    const sourceRows = isUndo ? invertRows(rows) : rows;
+    const plan = planSafeRenames(sourceRows, rows.map(r => r.oldPath), { osMode });
+    const modeLabel = isUndo ? 'UNDO' : 'RENAME';
+    const stamp = options.dateLabel || new Date().toISOString().slice(0, 10);
+    const changeCount = sourceRows.filter(r => r.oldPath !== r.newPath).length;
+
+    if (format === 'ps1') {
+      const lines = [
+        '# Batch Renamer (' + modeLabel + ') - ' + stamp,
+        '# Files to rename: ' + changeCount + (plan.twoPhase ? ' (2-phase safe swap)' : ''),
+        '# Generated 100% locally in your browser. Place inside the target folder and run.',
+        '$ErrorActionPreference = "Stop"',
+        '$baseDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }',
+        '$done = 0',
+        'function Invoke-SafeRename([string]$relOld, [string]$newName) {',
+        '  $sourcePath = Join-Path $baseDir ($relOld -replace "/", [IO.Path]::DirectorySeparatorChar)',
+        '  if (-not (Test-Path -LiteralPath $sourcePath)) { throw "Missing source: $relOld" }',
+        '  Rename-Item -LiteralPath $sourcePath -NewName $newName',
+        '}',
+        ''
+      ];
+      if (!plan.ops.length) {
+        lines.push('Write-Host "Nothing to rename."');
+      } else {
+        for (const op of plan.ops) {
+          lines.push('Invoke-SafeRename ' + psQuote(op.oldPath) + ' ' + psQuote(op.newName));
+          if (!plan.twoPhase || op.phase === 2) lines.push('$done++');
+        }
+        lines.push('');
+        lines.push('Write-Host "Completed: $done file(s) renamed."');
+      }
+      // UTF-8 BOM ensures Windows PowerShell 5.1 parses CJK & Unicode filenames accurately.
+      return '\uFEFF' + lines.join('\r\n') + '\r\n';
+    }
+
+    if (format === 'bat') {
+      const lines = [
+        '@echo off',
+        'chcp 65001 >nul',
+        'rem Batch Renamer (' + modeLabel + ') - ' + stamp,
+        'rem Files to rename: ' + changeCount + (plan.twoPhase ? ' (2-phase safe swap)' : ''),
+        'rem Place inside the target folder and double-click to run.',
+        'setlocal',
+        'pushd "%~dp0"',
+        ''
+      ];
+      if (!plan.ops.length) {
+        lines.push('echo Nothing to rename.');
+      } else {
+        for (const op of plan.ops) {
+          lines.push('ren "' + batEscapePath(op.oldPath) + '" "' + batEscapePath(op.newName) + '" || goto :err');
+        }
+        lines.push('');
+        lines.push('echo Completed: ' + changeCount + ' file(s) renamed.');
+      }
+      lines.push('popd');
+      lines.push('exit /b 0');
+      lines.push(':err');
+      lines.push('echo Rename failed. Check filenames and permissions.');
+      lines.push('popd');
+      lines.push('pause');
+      lines.push('exit /b 1');
+      return lines.join('\r\n') + '\r\n';
+    }
+
+    // POSIX sh
+    const lines = [
+      '#!/usr/bin/env sh',
+      '# Batch Renamer (' + modeLabel + ') - ' + stamp,
+      '# Files to rename: ' + changeCount + (plan.twoPhase ? ' (2-phase safe swap)' : ''),
+      '# Run inside the target folder: sh ./this-script.sh',
+      'set -eu',
+      ''
+    ];
+    if (!plan.ops.length) {
+      lines.push('echo "Nothing to rename."');
+    } else {
+      for (const op of plan.ops) {
+        lines.push('mv -- ' + shQuote('./' + op.oldPath) + ' ' + shQuote('./' + op.newPath));
+      }
+      lines.push('');
+      lines.push('echo "Completed: ' + changeCount + ' file(s) renamed."');
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  return {
+    createRule,
+    sanitizeRules,
+    splitPath,
+    formatDate,
+    transformCase,
+    compileReplaceRule,
+    applyRuleToName,
+    validateFileName,
+    sortItems,
+    evaluateBatch,
+    diffSegments,
+    planSafeRenames,
+    invertRows,
+    psQuote,
+    shQuote,
+    batEscapePath,
+    generateScript
+  };
+});
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'batch-renamer.language';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
+const BR = globalThis.BatchRenamer;
+
+const PREF_KEYS = {
+  lang: 'batch-renamer.language',
+  rules: 'batch-renamer.rules',
+  format: 'batch-renamer.format',
+  osMode: 'batch-renamer.osMode'
+};
+
+const APP_TEXT = {
+  en: {
+    appTitle: 'Batch Renamer',
+    localOnly: 'Local only',
+    tabPreview: 'Preview',
+    tabRules: 'Rules',
+    tabInput: 'Files',
+    rulesTitle: 'Rules',
+    rulesHint: 'Applied top to bottom. Only rules (never filenames) are saved locally.',
+    resetRules: 'Reset',
+    addRule: 'Add rule',
+    ruleReplace: 'Replace',
+    ruleAffix: 'Prefix / Suffix',
+    ruleSequence: 'Numbering',
+    ruleDate: 'Date',
+    ruleCase: 'Case & Clean',
+    dropTitle: 'Drop a folder or files here',
+    dropSub: 'Zero uploads. Names stay strictly inside your browser.',
+    pickFolder: 'Pick folder',
+    pickFiles: 'Add files',
+    pasteList: 'Paste list',
+    loadSample: 'Try example',
+    loadSampleFull: 'Load 6 example files',
+    clearFiles: 'Clear',
+    includeSubfolders: 'Include subfolders',
+    sortLabel: 'Sort',
+    sortOriginal: 'Original order',
+    sortNameAsc: 'Name A → Z',
+    sortNameDesc: 'Name Z → A',
+    sortMtimeAsc: 'Date oldest first',
+    sortMtimeDesc: 'Date newest first',
+    osLabel: 'Check',
+    osUniversal: 'Cross-OS safe',
+    osPosix: 'POSIX only',
+    previewTitle: 'Preview',
+    statTotal: 'total',
+    statChanged: 'changed',
+    statConflicts: 'conflicts',
+    statInvalid: 'invalid',
+    onlyChanged: 'Changed only',
+    emptyHint: 'Drop a folder, add files, or paste a list to see live before-and-after previews.',
+    colOriginal: 'Original',
+    colNew: 'New',
+    colStatus: 'Status',
+    showAll: 'Show all',
+    downloadRename: 'Rename script',
+    downloadUndo: 'Undo script',
+    copyNames: 'Copy names',
+    applyInPlace: 'Rename in folder',
+    undoLast: 'Undo last rename',
+    shareApp: 'Share this tool',
+    privacyNote: '100% local. File names and folders are never uploaded, saved to storage, or included in statistics or share links.',
+    howToTitle: 'How it works',
+    howToBody: 'Add files by dragging a folder, picking files, or pasting a list. Chain rules on the left; collisions and invalid OS characters block renaming until fixed. Download a script (.ps1, .bat, or .sh) and place it inside the target folder to run safely, plus an undo script to revert. In Chrome or Edge on desktop, you can also pick a folder and rename in place with automatic two-phase swap safety and an undo script.',
+    scriptTip: 'Tip: Cyclic renames (e.g. a→b, b→a) and case-only changes automatically use a safe two-phase temporary rename.',
+    pasteTitle: 'Paste filenames',
+    pasteDesc: 'One filename per line. Subdirectory paths like sub/photo.jpg are supported.',
+    pasteAppend: 'Append to current list',
+    cancel: 'Cancel',
+    loadList: 'Load list',
+    confirmTitle: 'Rename files in folder?',
+    confirmSafe: 'An undo script will also be downloaded automatically before renaming begins.',
+    confirmGo: 'Download undo & rename',
+    // Dynamic labels
+    findLabel: 'Find',
+    replaceWithLabel: 'Replace with',
+    scopeLabel: 'Apply to',
+    scopeStem: 'Name only',
+    scopeFull: 'Name + ext',
+    scopeExt: 'Extension',
+    regexFlag: 'Regex',
+    caseFlag: 'Case sensitive',
+    globalFlag: 'Replace all',
+    prefixLabel: 'Prefix',
+    suffixLabel: 'Suffix',
+    positionLabel: 'Position',
+    posPrefix: 'Before name',
+    posSuffix: 'After name',
+    posReplace: 'Replace name',
+    startLabel: 'Start',
+    stepLabel: 'Step',
+    padLabel: 'Digits',
+    sepLabel: 'Separator',
+    dateSourceLabel: 'Date from',
+    dateMtime: 'File modified',
+    dateToday: 'Today',
+    dateFormatLabel: 'Format',
+    caseModeLabel: 'Transform',
+    caseKeep: 'Keep as is',
+    caseTrim: 'Trim & collapse spaces',
+    caseLower: 'lowercase',
+    caseUpper: 'UPPERCASE',
+    caseTitle: 'Title Case',
+    caseKebab: 'kebab-case',
+    caseSnake: 'snake_case',
+    caseCamel: 'camelCase',
+    extCaseLabel: 'Extension',
+    extKeep: 'Keep',
+    extLower: 'lowercase',
+    extUpper: 'UPPERCASE',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    duplicateRule: 'Duplicate rule',
+    removeRule: 'Remove rule',
+    enableRule: 'Enable rule',
+    statusOk: 'Rename',
+    statusSame: 'Unchanged',
+    statusConflict: 'Duplicate',
+    statusEmpty: 'Empty name',
+    statusDots: 'Invalid "."',
+    statusInvalidChar: 'Illegal char',
+    statusTrailingChar: 'Ends with dot/space',
+    statusReserved: 'Reserved OS name',
+    statusTooLong: 'Over 255 chars',
+    blockedMsg: 'Blocked: fix {n} issue(s) (duplicate, illegal name, or invalid regex) before renaming.',
+    moreRowsMsg: 'Showing first {shown} of {total} files. All files are still validated and exported.',
+    badgeFolderRw: 'Folder ready for in-place rename',
+    badgeFolderRo: 'Read-only preview — use script to rename',
+    badgeList: 'Pasted list — use script to rename',
+    badgeSample: 'Example list — try rules safely',
+    toastCopied: 'Copied {n} filename(s)',
+    toastCopyFail: 'Copy failed',
+    toastShareCopied: 'Link copied',
+    toastScriptDownloaded: 'Downloaded {name}',
+    toastRulesReset: 'Rules reset',
+    toastSampleLoaded: 'Loaded {n} example files',
+    toastListLoaded: 'Loaded {n} file(s)',
+    toastRenamed: 'Renamed {n} file(s). Undo script saved.',
+    toastUndone: 'Reverted {n} file(s)',
+    toastMoveUnsupported: 'This browser cannot move files in place safely. Please download the rename script instead.',
+    toastPermDenied: 'Write permission was declined. You can still download the rename script.',
+    toastInPlaceFailed: 'Rename stopped: {msg}',
+    confirmSummary: 'Rename {n} file(s) inside "{folder}"? Two-phase safe swap will run if needed.',
+    folderUnsupported: 'Folder picker not available here — use Add files, Paste list, or drag a folder.'
+  },
+  'zh-TW': {
+    appTitle: '批次改檔名助手',
+    localOnly: '本機零上傳',
+    tabPreview: '預覽',
+    tabRules: '規則',
+    tabInput: '檔案',
+    rulesTitle: '規則鏈',
+    rulesHint: '由上而下依序套用。本機只保存規則，絕不保存檔名。',
+    resetRules: '重設規則',
+    addRule: '新增規則',
+    ruleReplace: '尋找取代',
+    ruleAffix: '前後綴',
+    ruleSequence: '流水號',
+    ruleDate: '日期',
+    ruleCase: '大小寫整理',
+    dropTitle: '拖放資料夾或檔案到這裡',
+    dropSub: '100% 本機處理，絕不上傳任何檔名或內容。',
+    pickFolder: '選取資料夾',
+    pickFiles: '加入檔案',
+    pasteList: '貼上清單',
+    loadSample: '載入範例',
+    loadSampleFull: '載入 6 筆範例檔名',
+    clearFiles: '清空',
+    includeSubfolders: '含子資料夾',
+    sortLabel: '排序',
+    sortOriginal: '原始順序',
+    sortNameAsc: '名稱 A → Z',
+    sortNameDesc: '名稱 Z → A',
+    sortMtimeAsc: '日期舊到新',
+    sortMtimeDesc: '日期新到舊',
+    osLabel: '檢查',
+    osUniversal: '跨系統安全',
+    osPosix: '僅 POSIX',
+    previewTitle: '即時預覽',
+    statTotal: '總數',
+    statChanged: '將變更',
+    statConflicts: '重名',
+    statInvalid: '非法',
+    onlyChanged: '只看變更',
+    emptyHint: '拖放資料夾、加入檔案或貼上清單，即可即時看到改名前後對照。',
+    colOriginal: '原檔名',
+    colNew: '新檔名',
+    colStatus: '狀態',
+    showAll: '顯示全部',
+    downloadRename: '下載改名腳本',
+    downloadUndo: '下載還原腳本',
+    copyNames: '複製新檔名',
+    applyInPlace: '安全原地改名',
+    undoLast: '還原上次改名',
+    shareApp: '分享這個工具',
+    privacyNote: '100% 本機運算。檔名與資料夾內容絕不上傳、不存入瀏覽器儲存空間，也不會寫入統計或分享連結。',
+    howToTitle: '使用方式',
+    howToBody: '拖放資料夾、選取檔案或貼上清單，在左側組合改名規則積木；若出現重名衝突或系統非法字元會亮紅燈阻擋。所有瀏覽器皆可下載 .ps1、.bat 或 .sh 改名腳本與還原腳本，放進目標資料夾執行即可。在電腦版 Chrome／Edge 可選取資料夾，於自動下載還原腳本後執行安全原地改名。',
+    scriptTip: '小提示：互調檔名（如 a→b、b→a）或只改大小寫時，會自動改用兩階段暫存名稱安全交換。',
+    pasteTitle: '貼上檔名清單',
+    pasteDesc: '每行一個檔名，支援子資料夾相對路徑（例如 sub/photo.jpg）。',
+    pasteAppend: '附加到目前清單',
+    cancel: '取消',
+    loadList: '載入清單',
+    confirmTitle: '確定要在資料夾內原地改名？',
+    confirmSafe: '開始前會自動先下載一份一鍵還原腳本，確保隨時可回復。',
+    confirmGo: '下載還原並改名',
+    findLabel: '尋找',
+    replaceWithLabel: '取代為',
+    scopeLabel: '範圍',
+    scopeStem: '僅檔名',
+    scopeFull: '含副檔名',
+    scopeExt: '僅副檔名',
+    regexFlag: '正規表達式',
+    caseFlag: '區分大小寫',
+    globalFlag: '全部取代',
+    prefixLabel: '前綴',
+    suffixLabel: '後綴',
+    positionLabel: '位置',
+    posPrefix: '檔名前',
+    posSuffix: '檔名後',
+    posReplace: '取代檔名',
+    startLabel: '起始',
+    stepLabel: '間距',
+    padLabel: '補零位數',
+    sepLabel: '分隔符號',
+    dateSourceLabel: '日期來源',
+    dateMtime: '檔案修改日',
+    dateToday: '今天',
+    dateFormatLabel: '格式',
+    caseModeLabel: '轉換方式',
+    caseKeep: '保持原樣',
+    caseTrim: '去除多餘空白',
+    caseLower: '全部小寫',
+    caseUpper: '全部大寫',
+    caseTitle: '單字首大寫',
+    caseKebab: 'kebab-case',
+    caseSnake: 'snake_case',
+    caseCamel: 'camelCase',
+    extCaseLabel: '副檔名',
+    extKeep: '不變',
+    extLower: '小寫',
+    extUpper: '大寫',
+    moveUp: '上移',
+    moveDown: '下移',
+    duplicateRule: '複製規則',
+    removeRule: '刪除規則',
+    enableRule: '啟用規則',
+    statusOk: '變更',
+    statusSame: '未變',
+    statusConflict: '重名衝突',
+    statusEmpty: '空檔名',
+    statusDots: '無效 "."',
+    statusInvalidChar: '非法字元',
+    statusTrailingChar: '結尾點／空白',
+    statusReserved: '系統保留名',
+    statusTooLong: '超過 255 字',
+    blockedMsg: '已阻擋：請先修正 {n} 個問題（重名衝突、非法檔名或無效正規表達式）。',
+    moreRowsMsg: '目前顯示前 {shown} 筆（共 {total} 筆），全部項目皆已驗證並會完整輸出。',
+    badgeFolderRw: '已開啟資料夾，可安全原地改名',
+    badgeFolderRo: '唯讀預覽 — 請下載腳本執行改名',
+    badgeList: '文字清單 — 請下載腳本執行改名',
+    badgeSample: '範例資料 — 可安心測試規則',
+    toastCopied: '已複製 {n} 筆新檔名',
+    toastCopyFail: '複製失敗',
+    toastShareCopied: '已複製連結',
+    toastScriptDownloaded: '已下載 {name}',
+    toastRulesReset: '規則已重設',
+    toastSampleLoaded: '已載入 {n} 筆範例檔名',
+    toastListLoaded: '已載入 {n} 筆檔案',
+    toastRenamed: '已完成 {n} 筆改名，並已下載還原腳本',
+    toastUndone: '已還原 {n} 筆檔名',
+    toastMoveUnsupported: '此瀏覽器不支援安全的原子改名 API，請改下載腳本執行。',
+    toastPermDenied: '未授與寫入權限，您仍可下載改名腳本執行。',
+    toastInPlaceFailed: '已中止：{msg}',
+    confirmSummary: '即將在「{folder}」內修改 {n} 個檔案（必要時自動採用兩階段安全交換）。',
+    folderUnsupported: '目前環境不支援選取資料夾，請改用加入檔案、貼上清單或拖放資料夾。'
+  }
+};
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function ui(key, vars) {
+  const code = currentLang();
+  const dict = APP_TEXT[code] || APP_TEXT.en;
+  let str = dict[key] ?? APP_TEXT.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+}
+
+// Persistent state: NEVER stores user filenames or folder contents.
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(PREF_KEYS.lang)); } catch {}
+
+let rules = loadRules();
+let items = []; // { id, path, lastModified, handle?, parentHandle?, name? }
+let itemCounter = 1;
+let dirHandle = null; // FileSystemDirectoryHandle when opened via Pick Folder
+let sourceKind = 'none'; // 'none' | 'folder-rw' | 'folder-ro' | 'list' | 'sample'
+let showAllRows = false;
+let lastEvaluation = { rows: [], ruleErrors: new Map(), stats: { total: 0, changed: 0, unchanged: 0, conflicts: 0, invalid: 0, ruleErrors: 0, blocked: false } };
+let lastRenameRecord = null; // { handle, ops: [{ oldPath, newPath }] } for 1-click undo
+let busy = false;
 let toastTimer = 0;
+
+// Installed-app update guard lives in site.js (canApplyUpdate reads items & busy).
+
+function loadRules() {
+  try {
+    const raw = localStorage.getItem(PREF_KEYS.rules);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return BR.sanitizeRules(parsed);
+    }
+  } catch {}
+  return [BR.createRule('replace')];
+}
+
+function saveRules() {
+  try { localStorage.setItem(PREF_KEYS.rules, JSON.stringify(rules)); } catch {}
+}
+
+function detectDefaultFormat() {
+  try {
+    const saved = localStorage.getItem(PREF_KEYS.format);
+    if (saved === 'ps1' || saved === 'bat' || saved === 'sh') return saved;
+  } catch {}
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return ua.includes('win') ? 'ps1' : 'sh';
+}
+
+function loadOsMode() {
+  try {
+    const saved = localStorage.getItem(PREF_KEYS.osMode);
+    if (saved === 'universal' || saved === 'posix') return saved;
+  } catch {}
+  return 'universal';
+}
+
 function showToast(message, durationMs = 1800) {
+  const toast = el('toast');
   if (!toast) return;
   clearTimeout(toastTimer);
   toast.textContent = String(message ?? '');
@@ -737,51 +2725,902 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
+
+// Header & i18n setup
+const language = el('language');
+const helpDialog = el('helpDialog');
+const pasteDialog = el('pasteDialog');
+const confirmDialog = el('confirmDialog');
+const workbench = document.querySelector('.workbench');
+
+el('version').textContent = RELEASE + ' · Beta';
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+el('scriptFormat').value = detectDefaultFormat();
+el('osMode').value = loadOsMode();
+
+const canPickDirectory = typeof window.showDirectoryPicker === 'function';
+if (!canPickDirectory) {
+  el('pickFolder').title = ui('folderUnsupported');
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = ui('appTitle');
+  el('appTitle').textContent = ui('appTitle');
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const id of ['pasteClose', 'confirmClose']) el(id).setAttribute('aria-label', t.close);
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const node of document.querySelectorAll('[data-ui]')) node.textContent = ui(node.dataset.ui);
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
     const params = new URLSearchParams({ app: 'batch-renamer', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  renderRules();
+  updateSourceBadge();
+  renderPreview();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(PREF_KEYS.lang, choice);
+    else localStorage.removeItem(PREF_KEYS.lang);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => helpDialog.showModal();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+// Mobile tab switching
+function setMobileTab(tab) {
+  workbench.dataset.mobileView = tab;
+  for (const btn of document.querySelectorAll('.tab-btn')) {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  }
+}
+el('tabPreview').onclick = () => setMobileTab('preview');
+el('tabRules').onclick = () => setMobileTab('rules');
+el('tabInput').onclick = () => setMobileTab('input');
+
+// Rule UI helpers
+function makeEl(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function makeIconSvg(pathData) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const d of pathData) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', d);
+    svg.appendChild(p);
+  }
+  return svg;
+}
+
+function ruleTitleKey(type) {
+  if (type === 'replace') return 'ruleReplace';
+  if (type === 'affix') return 'ruleAffix';
+  if (type === 'sequence') return 'ruleSequence';
+  if (type === 'date') return 'ruleDate';
+  return 'ruleCase';
+}
+
+function buildField(labelKey, inputNode) {
+  const wrap = makeEl('label', 'field');
+  wrap.append(makeEl('span', '', ui(labelKey)), inputNode);
+  return wrap;
+}
+
+function buildTextInput(value, onChange, mono = true) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.dir = 'ltr';
+  input.spellcheck = false;
+  input.value = value ?? '';
+  if (mono) input.className = 'mono';
+  input.addEventListener('input', () => {
+    onChange(input.value);
+    saveRules();
+    evaluateAndRender();
+  });
+  return input;
+}
+
+function buildNumberInput(value, min, max, onChange) {
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.dir = 'ltr';
+  input.min = String(min);
+  input.max = String(max);
+  input.value = String(value);
+  input.addEventListener('input', () => {
+    const n = Number(input.value);
+    if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.trunc(n))));
+    saveRules();
+    evaluateAndRender();
+  });
+  return input;
+}
+
+function buildSelect(options, value, onChange) {
+  const sel = document.createElement('select');
+  for (const [val, labelKey] of options) {
+    sel.add(new Option(ui(labelKey), val));
+  }
+  sel.value = value;
+  sel.addEventListener('change', () => {
+    onChange(sel.value);
+    saveRules();
+    evaluateAndRender();
+  });
+  return sel;
+}
+
+function buildFlag(labelKey, checked, onChange) {
+  const lbl = makeEl('label', 'flag-check');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = Boolean(checked);
+  cb.addEventListener('change', () => {
+    onChange(cb.checked);
+    saveRules();
+    evaluateAndRender();
+  });
+  lbl.append(cb, makeEl('span', '', ui(labelKey)));
+  return lbl;
+}
+
+function renderRules() {
+  const list = el('rulesList');
+  list.replaceChildren();
+  el('ruleCount').textContent = String(rules.length);
+  el('tabRulesCount').textContent = String(rules.length);
+
+  rules.forEach((rule, index) => {
+    const errText = lastEvaluation.ruleErrors.get(rule.id);
+    const card = makeEl('div', 'rule-card' + (!rule.enabled ? ' disabled' : '') + (errText ? ' has-error' : ''));
+    card.dataset.ruleId = rule.id;
+
+    // Header
+    const head = makeEl('div', 'rule-head');
+    const toggle = makeEl('label', 'rule-toggle');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = rule.enabled;
+    cb.setAttribute('aria-label', ui('enableRule'));
+    cb.onchange = () => {
+      rule.enabled = cb.checked;
+      card.classList.toggle('disabled', !rule.enabled);
+      saveRules();
+      evaluateAndRender();
+    };
+    const idxTag = makeEl('span', 'rule-index', '#' + (index + 1));
+    idxTag.dir = 'ltr';
+    toggle.append(cb, idxTag, makeEl('span', '', ui(ruleTitleKey(rule.type))));
+
+    const ctrls = makeEl('div', 'rule-controls');
+    const upBtn = makeEl('button', 'icon-btn');
+    upBtn.type = 'button';
+    upBtn.disabled = index === 0;
+    upBtn.setAttribute('aria-label', ui('moveUp'));
+    upBtn.appendChild(makeIconSvg(['M5 12l5-5 5 5']));
+    upBtn.onclick = () => {
+      if (index === 0) return;
+      [rules[index - 1], rules[index]] = [rules[index], rules[index - 1]];
+      saveRules();
+      evaluateAndRender();
+      renderRules();
+    };
+
+    const downBtn = makeEl('button', 'icon-btn');
+    downBtn.type = 'button';
+    downBtn.disabled = index === rules.length - 1;
+    downBtn.setAttribute('aria-label', ui('moveDown'));
+    downBtn.appendChild(makeIconSvg(['M5 8l5 5 5-5']));
+    downBtn.onclick = () => {
+      if (index >= rules.length - 1) return;
+      [rules[index], rules[index + 1]] = [rules[index + 1], rules[index]];
+      saveRules();
+      evaluateAndRender();
+      renderRules();
+    };
+
+    const dupBtn = makeEl('button', 'icon-btn');
+    dupBtn.type = 'button';
+    dupBtn.setAttribute('aria-label', ui('duplicateRule'));
+    dupBtn.appendChild(makeIconSvg(['M7 7h8v8H7z', 'M5 13H4V4h9v1']));
+    dupBtn.onclick = () => {
+      const { id: _ignored, ...rest } = rule;
+      rules.splice(index + 1, 0, BR.createRule(rule.type, rest));
+      saveRules();
+      evaluateAndRender();
+      renderRules();
+    };
+
+    const delBtn = makeEl('button', 'icon-btn del');
+    delBtn.type = 'button';
+    delBtn.setAttribute('aria-label', ui('removeRule'));
+    delBtn.appendChild(makeIconSvg(['M5 5l10 10M15 5L5 15']));
+    delBtn.onclick = () => {
+      rules.splice(index, 1);
+      if (!rules.length) rules.push(BR.createRule('replace'));
+      saveRules();
+      evaluateAndRender();
+      renderRules();
+    };
+
+    ctrls.append(upBtn, downBtn, dupBtn, delBtn);
+    head.append(toggle, ctrls);
+    card.appendChild(head);
+
+    // Body fields
+    const fields = makeEl('div', 'rule-fields');
+    if (rule.type === 'replace') {
+      const row = makeEl('div', 'rule-row');
+      row.append(
+        buildField('findLabel', buildTextInput(rule.find, v => { rule.find = v; })),
+        buildField('replaceWithLabel', buildTextInput(rule.replace, v => { rule.replace = v; }))
+      );
+      fields.appendChild(row);
+      const flags = makeEl('div', 'rule-flags');
+      flags.append(
+        buildFlag('regexFlag', rule.regex, v => { rule.regex = v; }),
+        buildFlag('caseFlag', rule.caseSensitive, v => { rule.caseSensitive = v; }),
+        buildFlag('globalFlag', rule.global, v => { rule.global = v; })
+      );
+      fields.appendChild(flags);
+      fields.appendChild(buildField('scopeLabel', buildSelect([
+        ['stem', 'scopeStem'],
+        ['full', 'scopeFull'],
+        ['ext', 'scopeExt']
+      ], rule.scope, v => { rule.scope = v; })));
+    } else if (rule.type === 'affix') {
+      const row = makeEl('div', 'rule-row');
+      row.append(
+        buildField('prefixLabel', buildTextInput(rule.prefix, v => { rule.prefix = v; })),
+        buildField('suffixLabel', buildTextInput(rule.suffix, v => { rule.suffix = v; }))
+      );
+      fields.appendChild(row);
+      fields.appendChild(buildField('scopeLabel', buildSelect([
+        ['stem', 'scopeStem'],
+        ['full', 'scopeFull']
+      ], rule.scope, v => { rule.scope = v; })));
+    } else if (rule.type === 'sequence') {
+      const row1 = makeEl('div', 'rule-row');
+      row1.append(
+        buildField('positionLabel', buildSelect([
+          ['suffix', 'posSuffix'],
+          ['prefix', 'posPrefix'],
+          ['replace', 'posReplace']
+        ], rule.position, v => { rule.position = v; })),
+        buildField('sepLabel', buildTextInput(rule.separator, v => { rule.separator = v; }))
+      );
+      const row2 = makeEl('div', 'rule-row triple');
+      row2.append(
+        buildField('startLabel', buildNumberInput(rule.start, 0, 999999, v => { rule.start = v; })),
+        buildField('stepLabel', buildNumberInput(rule.step, 1, 9999, v => { rule.step = v; })),
+        buildField('padLabel', buildNumberInput(rule.pad, 1, 8, v => { rule.pad = v; }))
+      );
+      fields.append(row1, row2);
+    } else if (rule.type === 'date') {
+      const row1 = makeEl('div', 'rule-row');
+      row1.append(
+        buildField('positionLabel', buildSelect([
+          ['prefix', 'posPrefix'],
+          ['suffix', 'posSuffix']
+        ], rule.position, v => { rule.position = v; })),
+        buildField('dateSourceLabel', buildSelect([
+          ['mtime', 'dateMtime'],
+          ['today', 'dateToday']
+        ], rule.source, v => { rule.source = v; }))
+      );
+      const row2 = makeEl('div', 'rule-row');
+      row2.append(
+        buildField('dateFormatLabel', buildSelect([
+          ['YYYY-MM-DD', 'YYYY-MM-DD'],
+          ['YYYYMMDD', 'YYYYMMDD'],
+          ['YYYY_MM_DD', 'YYYY_MM_DD']
+        ].map(([v]) => [v, v]), rule.format, v => { rule.format = v; })),
+        buildField('sepLabel', buildTextInput(rule.separator, v => { rule.separator = v; }))
+      );
+      fields.append(row1, row2);
+    } else if (rule.type === 'case') {
+      const row = makeEl('div', 'rule-row');
+      row.append(
+        buildField('caseModeLabel', buildSelect([
+          ['trim-spaces', 'caseTrim'],
+          ['lower', 'caseLower'],
+          ['upper', 'caseUpper'],
+          ['title', 'caseTitle'],
+          ['kebab', 'caseKebab'],
+          ['snake', 'caseSnake'],
+          ['camel', 'caseCamel'],
+          ['keep', 'caseKeep']
+        ], rule.mode, v => { rule.mode = v; })),
+        buildField('extCaseLabel', buildSelect([
+          ['lower', 'extLower'],
+          ['upper', 'extUpper'],
+          ['keep', 'extKeep']
+        ], rule.extCase, v => { rule.extCase = v; }))
+      );
+      fields.appendChild(row);
+      fields.appendChild(buildField('scopeLabel', buildSelect([
+        ['stem', 'scopeStem'],
+        ['full', 'scopeFull']
+      ], rule.scope, v => { rule.scope = v; })));
+    }
+
+    card.appendChild(fields);
+    if (errText) {
+      const errNode = makeEl('p', 'rule-error', errText);
+      errNode.dir = 'ltr';
+      errNode.dataset.errFor = rule.id;
+      card.appendChild(errNode);
+    }
+    list.appendChild(card);
+  });
+}
+
+function addRule(type) {
+  rules.push(BR.createRule(type));
+  saveRules();
+  evaluateAndRender();
+  renderRules();
+}
+
+el('addReplace').onclick = () => addRule('replace');
+el('addAffix').onclick = () => addRule('affix');
+el('addSequence').onclick = () => addRule('sequence');
+el('addDate').onclick = () => addRule('date');
+el('addCase').onclick = () => addRule('case');
+el('resetRules').onclick = () => {
+  rules = [BR.createRule('replace')];
+  saveRules();
+  evaluateAndRender();
+  renderRules();
+  showToast(ui('toastRulesReset'));
+};
+
+// Preview & evaluation
+function updateSourceBadge() {
+  const badge = el('sourceBadge');
+  if (sourceKind === 'none' || !items.length) {
+    badge.hidden = true;
+    badge.textContent = '';
+    return;
+  }
+  badge.hidden = false;
+  badge.classList.toggle('readonly', sourceKind !== 'folder-rw');
+  if (sourceKind === 'folder-rw') badge.textContent = ui('badgeFolderRw');
+  else if (sourceKind === 'folder-ro') badge.textContent = ui('badgeFolderRo');
+  else if (sourceKind === 'sample') badge.textContent = ui('badgeSample');
+  else badge.textContent = ui('badgeList');
+}
+
+function renderDiffCell(oldText, newText, isNew) {
+  const frag = document.createDocumentFragment();
+  const { prefix, oldMid, newMid, suffix } = BR.diffSegments(oldText, newText);
+  if (prefix) frag.append(document.createTextNode(prefix));
+  if (isNew && newMid) frag.append(makeEl('span', 'diff-ins', newMid));
+  if (!isNew && oldMid) frag.append(makeEl('span', 'diff-del', oldMid));
+  if (suffix) frag.append(document.createTextNode(suffix));
+  return frag;
+}
+
+function syncRuleErrorBadges() {
+  for (const card of document.querySelectorAll('.rule-card')) {
+    const id = card.dataset.ruleId;
+    const err = lastEvaluation.ruleErrors.get(id);
+    card.classList.toggle('has-error', Boolean(err));
+    const prev = card.querySelector('.rule-error');
+    if (err) {
+      if (prev) prev.textContent = err;
+      else {
+        const node = makeEl('p', 'rule-error', err);
+        node.dir = 'ltr';
+        card.appendChild(node);
+      }
+    } else if (prev) {
+      prev.remove();
+    }
+  }
+}
+
+function evaluateAndRender() {
+  const sorted = BR.sortItems(items, el('sortMode').value);
+  lastEvaluation = BR.evaluateBatch(sorted, rules, { osMode: el('osMode').value });
+  syncRuleErrorBadges();
+  renderPreview();
+}
+
+function renderPreview() {
+  const { rows, stats } = lastEvaluation;
+  el('statTotal').textContent = String(stats.total);
+  el('statChanged').textContent = String(stats.changed);
+  el('tabPreviewCount').textContent = String(stats.total);
+  el('statConflicts').textContent = String(stats.conflicts);
+  el('statInvalid').textContent = String(stats.invalid);
+  el('statConflictWrap').hidden = stats.conflicts === 0;
+  el('statInvalidWrap').hidden = stats.invalid === 0;
+
+  const issueTotal = stats.conflicts + stats.invalid + stats.ruleErrors;
+  const banner = el('blockingBanner');
+  if (issueTotal > 0) {
+    banner.hidden = false;
+    banner.textContent = ui('blockedMsg', { n: issueTotal });
+  } else {
+    banner.hidden = true;
+  }
+
+  const hasRows = rows.length > 0;
+  el('emptyState').hidden = hasRows;
+  el('previewTable').hidden = !hasRows;
+
+  const onlyChanged = el('onlyChanged').checked;
+  const filtered = onlyChanged
+    ? rows.filter(r => r.changed || r.conflict || r.issues.length > 0)
+    : rows;
+
+  const limit = showAllRows ? filtered.length : 300;
+  const visible = filtered.slice(0, limit);
+
+  const tbody = el('previewBody');
+  tbody.replaceChildren();
+  visible.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    const isErr = row.conflict || row.issues.length > 0;
+    tr.className = isErr ? 'is-error' : (row.changed ? 'is-changed' : 'is-unchanged');
+
+    const tdIdx = makeEl('td', 'col-idx', String(i + 1));
+    tdIdx.dir = 'ltr';
+
+    const tdOld = makeEl('td', 'col-old');
+    tdOld.dir = 'ltr';
+    if (row.dir) tdOld.append(makeEl('span', 'file-dir', row.dir));
+    tdOld.append(row.changed ? renderDiffCell(row.oldName, row.newName, false) : document.createTextNode(row.oldName));
+
+    const tdArrow = makeEl('td', 'col-arrow', '→');
+    tdArrow.setAttribute('aria-hidden', 'true');
+
+    const tdNew = makeEl('td', 'col-new');
+    tdNew.dir = 'ltr';
+    if (row.changed || isErr) {
+      const mobileOld = makeEl('span', 'mobile-old-line', row.dir + row.oldName + ' →');
+      tdNew.append(mobileOld);
+    }
+    if (row.dir) tdNew.append(makeEl('span', 'file-dir', row.dir));
+    tdNew.append(row.changed ? renderDiffCell(row.oldName, row.newName, true) : document.createTextNode(row.newName));
+
+    const tdStatus = makeEl('td', 'col-status');
+    let statusCls = 'status-same';
+    let statusText = ui('statusSame');
+    if (row.conflict) {
+      statusCls = 'status-err';
+      statusText = ui('statusConflict');
+    } else if (row.issues.length) {
+      statusCls = 'status-err';
+      const first = row.issues[0];
+      statusText = ui('status' + first[0].toUpperCase() + first.slice(1));
+    } else if (row.changed) {
+      statusCls = 'status-ok';
+      statusText = ui('statusOk');
+    }
+    const tag = makeEl('span', 'status-tag ' + statusCls);
+    tag.append(makeEl('span', 'status-dot'), document.createTextNode(statusText));
+    tdStatus.appendChild(tag);
+
+    tr.append(tdIdx, tdOld, tdArrow, tdNew, tdStatus);
+    tbody.appendChild(tr);
+  });
+
+  const moreBar = el('moreRowsBar');
+  if (filtered.length > visible.length) {
+    moreBar.hidden = false;
+    el('moreRowsNote').textContent = ui('moreRowsMsg', { shown: visible.length, total: filtered.length });
+  } else {
+    moreBar.hidden = true;
+  }
+
+  // Action buttons state
+  const canExport = stats.changed > 0 && !stats.blocked;
+  el('downloadRename').disabled = !canExport;
+  el('downloadUndo').disabled = !canExport;
+  el('copyNewNames').disabled = rows.length === 0 || stats.blocked;
+
+  const applyBtn = el('applyInPlace');
+  if (sourceKind === 'folder-rw' && dirHandle) {
+    applyBtn.hidden = false;
+    applyBtn.disabled = !canExport || busy;
+  } else {
+    applyBtn.hidden = true;
+  }
+  el('undoLast').hidden = !(lastRenameRecord && lastRenameRecord.handle);
+}
+
+el('showAllRows').onclick = () => {
+  showAllRows = true;
+  renderPreview();
+};
+el('onlyChanged').onchange = () => {
+  showAllRows = false;
+  renderPreview();
+};
+el('sortMode').onchange = () => evaluateAndRender();
+el('osMode').onchange = () => {
+  try { localStorage.setItem(PREF_KEYS.osMode, el('osMode').value); } catch {}
+  evaluateAndRender();
+};
+el('scriptFormat').onchange = () => {
+  try { localStorage.setItem(PREF_KEYS.format, el('scriptFormat').value); } catch {}
+};
+
+// File loading helpers
+function resetWorkspaceItems(newItems, kind, handle = null) {
+  items = newItems;
+  dirHandle = handle;
+  sourceKind = kind;
+  showAllRows = false;
+  if (kind !== 'folder-rw') lastRenameRecord = null;
+  updateSourceBadge();
+  evaluateAndRender();
+  if (window.innerWidth < 900 && newItems.length) setMobileTab('preview');
+}
+
+function loadSampleFiles() {
+  const now = Date.now();
+  const sample = [
+    { path: 'IMG_20260101_001.JPG', lastModified: now - 86400000 * 12 },
+    { path: 'IMG_20260101_002.JPG', lastModified: now - 86400000 * 10 },
+    { path: 'Kyoto   trip  final (1).JPG', lastModified: now - 86400000 * 7 },
+    { path: 'Kyoto   trip  final (2).JPG', lastModified: now - 86400000 * 5 },
+    { path: 'receipt-scan_draft.pdf', lastModified: now - 86400000 * 3 },
+    { path: 'meeting notes   v2.txt', lastModified: now - 86400000 * 1 }
+  ].map(f => ({ id: 'f' + (itemCounter++), ...f }));
+  // Give first-time visitors a subtle instant preview if they only have an empty replace rule.
+  if (rules.length === 1 && rules[0].type === 'replace' && !rules[0].find && !rules[0].replace) {
+    rules = [
+      BR.createRule('case', { mode: 'trim-spaces', extCase: 'lower', scope: 'stem' }),
+      BR.createRule('replace', { find: ' ', replace: '_', scope: 'stem' })
+    ];
+    saveRules();
+    renderRules();
+  }
+  resetWorkspaceItems(sample, 'sample', null);
+  showToast(ui('toastSampleLoaded', { n: sample.length }));
+}
+
+el('loadSample').onclick = loadSampleFiles;
+el('emptySample').onclick = loadSampleFiles;
+el('clearFiles').onclick = () => {
+  lastRenameRecord = null;
+  resetWorkspaceItems([], 'none', null);
+};
+
+// Paste modal
+el('openPaste').onclick = () => {
+  el('pasteArea').value = '';
+  pasteDialog.showModal();
+  el('pasteArea').focus();
+};
+el('pasteApply').onclick = () => {
+  const lines = el('pasteArea').value
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    pasteDialog.close();
+    return;
+  }
+  const added = lines.map(path => ({ id: 'f' + (itemCounter++), path, lastModified: null }));
+  const next = el('pasteAppend').checked ? items.concat(added) : added;
+  pasteDialog.close();
+  resetWorkspaceItems(next, 'list', null);
+  showToast(ui('toastListLoaded', { n: added.length }));
+};
+
+// Standard file picker (works everywhere including mobile)
+el('pickFiles').onclick = () => el('fileInput').click();
+el('fileInput').onchange = () => {
+  const fileList = [...(el('fileInput').files || [])];
+  el('fileInput').value = '';
+  if (!fileList.length) return;
+  const loaded = fileList.map(f => ({
+    id: 'f' + (itemCounter++),
+    path: f.webkitRelativePath || f.name,
+    lastModified: f.lastModified || null
+  }));
+  resetWorkspaceItems(loaded, 'folder-ro', null);
+  showToast(ui('toastListLoaded', { n: loaded.length }));
+};
+
+// File System Access API folder picker (optional in-place rename)
+async function readDirectoryHandle(handle, prefix, includeSub) {
+  const out = [];
+  for await (const [name, entry] of handle.entries()) {
+    if (entry.kind === 'file') {
+      let lastModified = null;
+      try {
+        const f = await entry.getFile();
+        lastModified = f.lastModified || null;
+      } catch {}
+      out.push({
+        id: 'f' + (itemCounter++),
+        path: prefix + name,
+        name,
+        lastModified,
+        handle: entry,
+        parentHandle: handle
+      });
+    } else if (entry.kind === 'directory' && includeSub) {
+      const sub = await readDirectoryHandle(entry, prefix + name + '/', true);
+      out.push(...sub);
+    }
+  }
+  return out;
+}
+
+el('pickFolder').onclick = async () => {
+  if (!canPickDirectory) {
+    showToast(ui('folderUnsupported'), 2800);
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'read' });
+    const includeSub = el('includeSubfolders').checked;
+    const loaded = await readDirectoryHandle(handle, '', includeSub);
+    resetWorkspaceItems(loaded, 'folder-rw', handle);
+    showToast(ui('toastListLoaded', { n: loaded.length }));
+  } catch (err) {
+    if (err?.name !== 'AbortError') showToast(err?.message || ui('folderUnsupported'), 2800);
+  }
+};
+
+// Drag & Drop support (files and folders)
+async function collectEntryFiles(entry, relDir, includeSub, isRootDir) {
+  if (entry.isFile) {
+    return new Promise(resolve => {
+      entry.file(
+        f => resolve([{ id: 'f' + (itemCounter++), path: relDir + f.name, lastModified: f.lastModified || null }]),
+        () => resolve([{ id: 'f' + (itemCounter++), path: relDir + entry.name, lastModified: null }])
+      );
+    });
+  }
+  if (entry.isDirectory && (isRootDir || includeSub)) {
+    const reader = entry.createReader();
+    const collected = [];
+    const readChunk = () => new Promise(resolve => reader.readEntries(resolve, () => resolve([])));
+    const nextDir = isRootDir ? '' : relDir + entry.name + '/';
+    let batch;
+    while ((batch = await readChunk()).length > 0) {
+      for (const child of batch) {
+        if (child.isFile || (child.isDirectory && includeSub)) {
+          collected.push(...await collectEntryFiles(child, nextDir, includeSub, false));
+        }
+      }
+    }
+    return collected;
+  }
+  return [];
+}
+
+const dropzone = el('dropzone');
+const sourceArea = el('sourceArea');
+for (const zone of [dropzone, sourceArea]) {
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropzone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', e => {
+    if (!zone.contains(e.relatedTarget)) dropzone.classList.remove('drag-over');
+  });
+  zone.addEventListener('drop', async e => {
+    e.preventDefault();
+    dropzone.classList.remove('drag-over');
+    const includeSub = el('includeSubfolders').checked;
+    const dtItems = [...(e.dataTransfer?.items || [])];
+    const hasEntryApi = dtItems.some(it => typeof it.webkitGetAsEntry === 'function');
+    if (hasEntryApi) {
+      const results = [];
+      for (const it of dtItems) {
+        const entry = it.webkitGetAsEntry?.();
+        if (!entry) continue;
+        results.push(...await collectEntryFiles(entry, '', includeSub, entry.isDirectory));
+      }
+      if (results.length) {
+        resetWorkspaceItems(results, 'folder-ro', null);
+        showToast(ui('toastListLoaded', { n: results.length }));
+        return;
+      }
+    }
+    const rawFiles = [...(e.dataTransfer?.files || [])];
+    if (!rawFiles.length) return;
+    const loaded = rawFiles.map(f => ({
+      id: 'f' + (itemCounter++),
+      path: f.webkitRelativePath || f.name,
+      lastModified: f.lastModified || null
+    }));
+    resetWorkspaceItems(loaded, 'folder-ro', null);
+    showToast(ui('toastListLoaded', { n: loaded.length }));
+  });
+}
+
+// Script downloads
+function triggerDownload(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function downloadScript(undo) {
+  const { rows, stats } = lastEvaluation;
+  if (!stats.changed || stats.blocked) return;
+  const fmt = el('scriptFormat').value;
+  const osMode = el('osMode').value;
+  const dateLabel = new Date().toISOString().slice(0, 10);
+  const script = BR.generateScript(rows, fmt, { undo, osMode, dateLabel });
+  const name = (undo ? 'undo-rename-' : 'batch-rename-') + dateLabel + '.' + fmt;
+  triggerDownload(name, script);
+  showToast(ui('toastScriptDownloaded', { name }));
+}
+
+el('downloadRename').onclick = () => downloadScript(false);
+el('downloadUndo').onclick = () => downloadScript(true);
+
+el('copyNewNames').onclick = async () => {
+  const text = lastEvaluation.rows.map(r => r.newPath).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(ui('toastCopied', { n: lastEvaluation.rows.length }));
+  } catch {
+    showToast(ui('toastCopyFail'));
+  }
+};
+
+// Optional safe in-place rename (File System Access API with two-phase swap & auto undo script)
+async function resolveSubdirHandle(rootHandle, dirPath) {
+  let curr = rootHandle;
+  const parts = dirPath.split('/').filter(Boolean);
+  for (const part of parts) {
+    curr = await curr.getDirectoryHandle(part);
+  }
+  return curr;
+}
+
+async function executeRenameOps(rootHandle, ops) {
+  // Preflight check: ensure browser supports atomic FileSystemFileHandle.move().
+  for (const op of ops) {
+    const parent = await resolveSubdirHandle(rootHandle, op.dir);
+    const fh = await parent.getFileHandle(op.oldName);
+    if (typeof fh.move !== 'function') {
+      throw Error(ui('toastMoveUnsupported'));
+    }
+    break; // API capability checked once before mutating anything.
+  }
+  for (const op of ops) {
+    const parent = await resolveSubdirHandle(rootHandle, op.dir);
+    const fh = await parent.getFileHandle(op.oldName);
+    await fh.move(op.newName);
+  }
+}
+
+el('applyInPlace').onclick = () => {
+  if (!dirHandle || lastEvaluation.stats.blocked || !lastEvaluation.stats.changed) return;
+  el('confirmSummary').textContent = ui('confirmSummary', {
+    n: lastEvaluation.stats.changed,
+    folder: dirHandle.name
+  });
+  confirmDialog.showModal();
+};
+
+el('confirmProceed').onclick = async () => {
+  confirmDialog.close();
+  if (!dirHandle || busy) return;
+  busy = true;
+  renderPreview();
+  try {
+    const perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      showToast(ui('toastPermDenied'), 2800);
+      return;
+    }
+    const { rows } = lastEvaluation;
+    const changes = rows.filter(r => r.changed);
+    const plan = BR.planSafeRenames(rows, rows.map(r => r.oldPath), { osMode: el('osMode').value });
+    // Always download undo script BEFORE touching any file on disk.
+    downloadScript(true);
+    await executeRenameOps(dirHandle, plan.ops);
+    lastRenameRecord = {
+      handle: dirHandle,
+      rows: changes.map(r => ({ dir: r.dir, oldName: r.oldName, newName: r.newName, oldPath: r.oldPath, newPath: r.newPath }))
+    };
+    const refreshed = await readDirectoryHandle(dirHandle, '', el('includeSubfolders').checked);
+    resetWorkspaceItems(refreshed, 'folder-rw', dirHandle);
+    showToast(ui('toastRenamed', { n: changes.length }), 2600);
+  } catch (err) {
+    showToast(ui('toastInPlaceFailed', { msg: err?.message || 'Error' }), 3400);
+  } finally {
+    busy = false;
+    renderPreview();
+  }
+};
+
+el('undoLast').onclick = async () => {
+  if (!lastRenameRecord?.handle || busy) return;
+  busy = true;
+  renderPreview();
+  try {
+    const perm = await lastRenameRecord.handle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      showToast(ui('toastPermDenied'), 2800);
+      return;
+    }
+    const inverted = BR.invertRows(lastRenameRecord.rows);
+    const plan = BR.planSafeRenames(inverted, inverted.map(r => r.oldPath), { osMode: el('osMode').value });
+    await executeRenameOps(lastRenameRecord.handle, plan.ops);
+    const count = inverted.length;
+    const h = lastRenameRecord.handle;
+    lastRenameRecord = null;
+    const refreshed = await readDirectoryHandle(h, '', el('includeSubfolders').checked);
+    resetWorkspaceItems(refreshed, 'folder-rw', h);
+    showToast(ui('toastUndone', { n: count }), 2400);
+  } catch (err) {
+    showToast(ui('toastInPlaceFailed', { msg: err?.message || 'Error' }), 3400);
+  } finally {
+    busy = false;
+    renderPreview();
+  }
+};
+
+// R053: Share inside Help dialog only (never leaking any local filenames!)
+el('shareApp').onclick = async () => {
+  const url = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/batch-renamer/'
+    : location.origin + location.pathname;
+  const shareData = { title: ui('appTitle'), url };
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(ui('toastShareCopied'));
+  } catch {
+    showToast(ui('toastCopyFail'));
+  }
+};
+
+// Boot
+translate();
 </script>
 </body>
 </html>
