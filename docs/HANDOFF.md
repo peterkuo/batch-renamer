@@ -2,7 +2,7 @@
 
 ## 目前狀態
 
-- **版本**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta · by TaiOne`）。
+- **版本**：`v002 · Beta`（`version.js` 為 `const RELEASE = 'v002';`，頁首顯示 `v002 · Beta · by TaiOne`）。
 - **交付進度**：**已完成本機交付與驗收，待 GH 發布員統一建倉發布**。
 - **嚴守 GH 單線解耦**：本對話未執行 `gh repo create`、`git push`、Pages 啟用或 `publish-app.mjs --publish`。待常駐窗口「**GH 發布員**」單線排隊接手建倉、推送 `main`、啟用 GitHub Pages、線上驗收並投遞 `directory-queue`。
 
@@ -87,3 +87,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/batch-renamer/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs batch-renamer --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 修繕紀錄（v002）
+- 補上全域 `[hidden] { display: none !important; }`（R105），修復 `#moreRowsBar`、`#undoLast`、`#applyInPlace` 被 `display: flex` 覆蓋外露。
+- 於「？」說明彈窗 `<footer>`（`<!-- web:install -->` 之外）補上 R110 `#moreApps` 連結，同步補齊 18 語 `moreApps` 字串，並更新 `tools/history.mjs` 與 `tools/verify.mjs` 的 `offline.html` 雙連結白名單。
+- `#feedback` 版本參數更新為 `v=v002`；升版至 `v002`、重建 `offline.html`、封存 `history/v001.html`。
+- 驗收：`verify.mjs` + `renamer.test.mjs` 29/29、`stability-lint` 0 error、`stability-smoke` 通過。
